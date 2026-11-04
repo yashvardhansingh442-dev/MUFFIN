@@ -1,4 +1,4 @@
-# Simulation
+# Physics and Simulation
 
 Pillar 3 of the MUFFIN.AI founding document: **Physics & Simulation**, "how reality constrains intelligence."
 
