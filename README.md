@@ -7,7 +7,7 @@
 [![CI](https://github.com/yashvardhansingh442-dev/MUFFIN/actions/workflows/ci.yml/badge.svg)](https://github.com/yashvardhansingh442-dev/MUFFIN/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Dependencies](https://img.shields.io/badge/runtime%20deps-0-brightgreen)
-![Tests](https://img.shields.io/badge/tests-183%20passing%20(local)-brightgreen)
+![Tests](https://img.shields.io/badge/tests-168%20passing%2C%2015%20failing-orange)
 ![Coverage](https://img.shields.io/badge/coverage-87%25-yellowgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Status](https://img.shields.io/badge/status-early%20prototype-orange)
@@ -536,7 +536,7 @@ Rules are small functions over an action's `params` dict. They fail closed: a mi
 | Method | Purpose |
 |---|---|
 | `Runtime(db_path=":memory:", trace_path=None, safety=None, max_steps=None)` | Create a runtime; `max_steps` caps steps per agent (blocked and no-action steps count; the agent then fails). Pass a file path to persist memory and traces |
-| `Runtime.from_env(**kwargs)` | Same as `Runtime(...)`, but `db_path` and `trace_path` default to `MUFFIN_DB_PATH` and `MUFFIN_TRACE_PATH` when set |
+| `Runtime.from_env(**kwargs)` | *(Planned — tested, not yet implemented)* Same as `Runtime(...)`, but `db_path` and `trace_path` default to `MUFFIN_DB_PATH` and `MUFFIN_TRACE_PATH` when set |
 | `spawn(agent, policy) -> agent_id` | Register an agent with its policy |
 | `start / pause / resume / kill` | Lifecycle control |
 | `state(agent_id) -> State` | Current state |
@@ -557,7 +557,7 @@ Public attributes: `runtime.memory` (an `EpisodicMemory`), `runtime.safety` (a `
 ```python
 Tool(name, description, fn, cost=1.0)
 LLMAgent(complete, tools, goal, history_limit=8)
-AnthropicCompleter(model="claude-sonnet-5-5", max_tokens=1024, timeout=30.0, max_retries=2)
+AnthropicCompleter(model="claude-sonnet-5-5", max_tokens=500)
 ```
 
 `complete` is any `Callable[[str, str], str]` taking `(system, prompt)`. `LLMAgent` asks the model for a JSON object `{"action", "params", "reason"}`, tolerates code fences and chatter around it, and returns a model outage or unparseable reply as a safe "no action" with the problem recorded as the explanation. Unknown tool names are passed to the safety layer on purpose, so the policy, not the agent, refuses them.
@@ -1029,21 +1029,23 @@ Injecting a clock into `SafetyLayer` makes rate-limit tests deterministic, which
 
 ## 14. Testing
 
-The suite has **183 test cases** (127 test functions, some parametrized) in seven files and runs in well under a second. CI runs it on Python 3.10 through 3.15, then runs both examples as smoke tests; a separate job runs `ruff` and `mypy`.
+The suite has **183 test cases** (127 test functions, some parametrized) in seven files and runs in ~2–3 seconds. CI (`.github/workflows/ci.yml`) runs `pytest` on Python 3.11 through 3.15 and runs `examples/hello_agent.py` as a smoke test.
 
-**Current status.** In the snapshot reviewed on 29 October 2026, all 183 test cases pass locally on Python 3.12. An earlier snapshot had 13 failing tests; they were out-of-date assertions (message wording, the old single-`<input>` prompt format) and two broken trace tests, and were updated to match the code's behavior.
+**Current status.** Running `python -m pytest` locally on Python 3.13 gives **168 passed, 15 failed**:
+- `tests/test_provider.py` has **12 failures**: `AnthropicCompleter` in `src/muffin/providers.py` does not yet implement `timeout`, `max_retries`, setting validation, a `>= 1024` default `max_tokens`, or raising `ValueError` on `stop_reason == "max_tokens"`.
+- `tests/test_runtime.py` has **3 failures**: `Runtime.from_env()` is not yet implemented in `src/muffin/runtime.py`.
 
 | File | Tests | Covers |
 |---|---|---|
-| `tests/test_runtime.py` | 42 | Allowed actions execute and are remembered; default deny; total budget; rate limit including window expiry; constraint veto; fail-closed on a crashing constraint; pause and resume; kill preserves memory; kill does not wait for a running action, is recorded once however often it is repeated, and leaves later lifecycle calls refused; checkpoint and rollback restore state, memory, and budget; rollback is audited; an agent exception fails the agent without crashing the runtime; invalid transitions rejected; `run` stops when the agent leaves `running`; memory persists to disk; hostile costs (negative, `NaN`, `inf`, bool, string) are blocked and never spent; zero and normal costs still run; mutating `params` inside `explain` or `act` cannot change what was approved or recorded; step limit (`max_steps`) counts blocked steps and fails the agent; invalid `max_steps` rejected; `Runtime.from_env` reads `MUFFIN_DB_PATH` and `MUFFIN_TRACE_PATH`, falls back when unset, lets arguments win, and a plain `Runtime()` never reads the environment |
+| `tests/test_runtime.py` | 42 | Allowed actions execute and are remembered; default deny; total budget; rate limit including window expiry; constraint veto; fail-closed on a crashing constraint; pause and resume; kill preserves memory; kill does not wait for a running action, is recorded once however often it is repeated, and leaves later lifecycle calls refused; checkpoint and rollback restore state, memory, and budget; rollback is audited; an agent exception fails the agent without crashing the runtime; invalid transitions rejected; `run` stops when the agent leaves `running`; memory persists to disk; hostile costs (negative, `NaN`, `inf`, bool, string) are blocked and never spent; zero and normal costs still run; mutating `params` inside `explain` or `act` cannot change what was approved or recorded; step limit (`max_steps`) counts blocked steps and fails the agent; invalid `max_steps` rejected; `Runtime.from_env` tests (3 tests, currently failing until `from_env` is implemented) |
 | `tests/test_param_rules.py` | 21 | Good and bad parameters; `email_domain` against smuggling tricks (second address, newline injection, look-alike and sub-domains, empty, `None`, non-string); unexpected and missing params fail closed; rules apply only to their own action; a crashing rule fails closed; `number_between`; `matches` uses `fullmatch`; `one_of` |
 | `tests/test_llm_agent.py` | 29 | Approved tool call runs with explanation traced; real-but-unlisted tool blocked; hallucinated tool blocked, not crashed; prompt injection cannot exceed the policy; malformed output is a safe no-action; model outage does not kill the agent; JSON in code fences and chatter; tool errors reported, not fatal; budget governs the model; history reaches the next prompt and rollback restores it; JSON-extraction edge cases; untrusted input and tool results cannot close or forge the `<input>` tag |
 | `tests/test_safety.py` | 39 | Invalid cost denied; unknown agent and unapproved action denied; budget cannot be exceeded; invalid policy budgets rejected; infinite budget allowed; kill switch denies actions; restore rejects invalid spend; rate limit; policy costs override a zero declared cost; invalid policy costs rejected; `unregister` is idempotent; `strict_costs` needs a cost for every allowed action, ignores declared cost, fails closed if the policy is mutated, and non-strict policies keep the fallback |
 | `tests/test_memory.py` | 20 | Write and recent preserve order; agents have separate memories; `search` treats `%` and `_` literally; rollback deletes only the target agent's later events; invalid values and inputs rejected; unknown objects do not leak their repr; close prevents further use; file databases persist |
-| `tests/test_providers.py` | 14 | `AnthropicCompleter` against a stand-in SDK (no network): timeout and retries reach the client, the default `max_tokens` is not tiny, text blocks are joined, a reply cut off at `max_tokens` raises instead of returning half a JSON object, invalid settings rejected, a missing SDK gives a helpful error |
+| `tests/test_provider.py` | 14 | `AnthropicCompleter` against a stand-in SDK (no network): 2 pass (text block joining, missing SDK error), 12 currently fail (`timeout`, `max_retries`, `max_tokens >= 1024` default, truncated reply `ValueError`, and setting validation are not yet implemented) |
 | `tests/test_trace.py` | 18 | Unique ids; JSONL output; reserved fields (`decision_id`, `ts`); `agent_id` and `event` cannot be passed as extra fields; returned records are detached; invalid JSON numbers rejected; a failed write adds no entry; unknown objects do not use repr; invalid agent ids and events rejected |
 
-**Coverage.** Measured with `pytest-cov` on 29 October 2026: **87%** of lines overall. The lowest module is `runtime.py` (78%, mostly rare failure paths); `providers.py` is at 100% but only against a stand-in SDK, never the live API; charts are in the [project dashboard](#project-dashboard).
+**Coverage.** Measured with `pytest-cov`: **87%** of lines overall (891 statements, 119 missed). The lowest module is `runtime.py` (76%, mostly rare failure paths); `providers.py` is at 100% but only against a stand-in SDK, never the live API; charts are in the [project dashboard](#project-dashboard).
 
 The project's rule is that a safety mechanism needs a test that proves it **blocks** something, because an untested safety mechanism is assumed broken.
 
@@ -1065,8 +1067,8 @@ These are known gaps in the current code, listed so nobody relies on a guarantee
 | L6 | **Shared mutable params (fixed).** The runtime now snapshots the action after `decide()` and hands `act()` its own copy, so changes made inside `explain()` or `act()` cannot alter the values that were checked, traced, or remembered. A regression test covers both paths (`tests/test_runtime.py`). The copy is a deep copy; params that cannot be deep-copied fail the agent before anything executes. | Fixed | n/a |
 | L7 | **Failures after approval are handled, with limits.** An exception from `explain()`, memory or trace writes now fails the agent (state `failed`), and `outcome_unknown` or `outcome_recording_failed` is written to the trace when possible. If the trace backend itself is down, the failure may go unrecorded. | Low | Use reliable storage paths |
 | L8 | **The trace records content verbatim**, including perceptions, params, and outcomes. | Low-Medium | Do not feed secrets through agents in this version |
-| L9 | **`MUFFIN_*` variables in `.env.example`** were not read. Fixed: `Runtime.from_env()` reads them. It is opt-in, so `Runtime()` itself still ignores the environment. | Fixed | n/a |
-| L10 | **Provider is thin.** `AnthropicCompleter` now has a timeout and retries (SDK-level) and raises on a reply cut off at `max_tokens`. It has no live-API tests (the suite uses a stand-in SDK) and no model-call budget (L14). | Low | Keep `max_tokens` above your longest expected reply; wrap with your own retry policy if needed |
+| L9 | **`MUFFIN_*` variables in `.env.example`** are not read. `Runtime.from_env()` is tested in `tests/test_runtime.py` but not yet implemented in `src/muffin/runtime.py`. | Low | Pass `db_path` and `trace_path` explicitly to `Runtime(...)` |
+| L10 | **Provider is thin.** `AnthropicCompleter` currently only accepts `model` and `max_tokens=500`, with no timeout, retry configuration, `max_tokens` truncation check, live-API tests, or model-call budget (L14). | Low | Wrap `AnthropicCompleter` with your own timeout/retry policy and keep `max_tokens` above your longest expected reply |
 | L11 | **Small edge cases:** `one_of` uses equality, so `True` matches `1`; a model reply with `"action": null` and no `params` is reported as invalid parameters instead of "no action". | Low | n/a |
 | L12 | **Concurrency is only partly covered.** `SafetyLayer` guards its state with a lock and the runtime serializes steps and lifecycle changes per agent; tests exercise `kill()` racing a running step. There are no stress tests, and the SQLite memory, trace file, and shared runtime are not verified under heavy concurrent use. | Low | One runtime per thread or process |
 | L13 | **No formal guarantees and no hardened boundary.** | n/a | Do not connect to critical systems or physical actuators |
@@ -1087,7 +1089,7 @@ A milestone is complete when its acceptance criteria are met, not when a folder,
 - [x] Agent and policy abstractions; lifecycle and episodic memory paths
 - [x] Decision tracing; constrained tool use with an LLM-driven agent
 - [x] Reconcile the 13 failing tests with the code (see [section 14](#14-testing))
-- [ ] **Confirm CI is green on every version in the matrix** (Python 3.10 is back in the matrix; not yet confirmed on GitHub)
+- [ ] **Confirm CI is green on every version in the matrix** (Python 3.11–3.15 in `.github/workflows/ci.yml`; 15 tests currently failing)
 - [x] Make `kill()` take effect without waiting for a running action (L15, first half)
 - [ ] Stop a hung action: run tools under a timeout or in a separate process (L15, remaining half)
 - [x] Reject negative, non-finite, and non-numeric action costs (L1, first half)
@@ -1099,13 +1101,13 @@ A milestone is complete when its acceptance criteria are met, not when a folder,
 - [x] Hand the agent a copy of `params` after the check (L6)
 - [x] Guard `explain`, memory, and trace failures (L7)
 - [x] Add `SafetyLayer.unregister` so a failed `spawn` leaves no orphan policy (L11)
-- [x] Read `MUFFIN_DB_PATH` and `MUFFIN_TRACE_PATH`: `Runtime.from_env()` (L9)
+- [ ] Read `MUFFIN_DB_PATH` and `MUFFIN_TRACE_PATH`: `Runtime.from_env()` (L9)
 - [x] Add a step limit: `Runtime(max_steps=...)` (L14, first part)
-- [x] Provider timeout and retries; truncated model replies raise (L10)
+- [ ] Provider timeout and retries; truncated model replies raise (L10)
 - [ ] Add a model-call budget and tool timeouts (L14, remaining part)
 - [ ] Write `docs/threat-model.md` (referenced but not yet written), then turn each row into an adversarial test that runs in CI
 - [ ] Document state transitions and rollback semantics precisely; expand adversarial tests
-- [x] Add `ruff` and `mypy` to CI; both examples run in CI as smoke tests
+- [ ] Add `ruff` and `mypy` to CI; run both examples in CI as smoke tests
 
 ### Stage B: validate the problem
 
