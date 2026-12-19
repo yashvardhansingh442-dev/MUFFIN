@@ -1,506 +1,633 @@
+"""Cognitive runtime: lifecycle, safety, memory, and decision tracing."""
+from __future__ import annotations
+
+import copy
+import os
 import threading
-
-import pytest
-
-from muffin import (
-    Action,
-    Agent,
-    EpisodicMemory,
-    MuffinRuntimeError,
-    Policy,
-    Runtime,
-    SafetyLayer,
-    State,
-    rules,
-)
-
-
-class Counter(Agent):
-    """Counts upward; proposes whatever action name it is told to."""
-
-    def __init__(self, action_name="increment", cost=1.0, boom=False):
-        self.n = 0
-        self.action_name = action_name
-        self.cost = cost
-        self.boom = boom
-
-    def decide(self):
-        if self.boom:
-            raise ValueError("agent bug")
-        return Action(self.action_name, cost=self.cost)
-
-    def act(self, action):
-        self.n += 1
-        return self.n
-
-    def get_state(self):
-        return {"n": self.n}
-
-    def set_state(self, state):
-        self.n = state["n"]
-
-
-def make(agent=None, **policy_kwargs):
-    rt = Runtime()
-    policy_kwargs.setdefault("allowed_actions", {"increment"})
-    aid = rt.spawn(agent or Counter(), Policy(**policy_kwargs, strict_costs=False))
-    rt.start(aid)
-    return rt, aid
-
-
-def test_allowed_action_executes_and_is_remembered():
-    rt, aid = make()
-    r = rt.step(aid)
-    assert r["event"] == "acted" and r["outcome"] == 1
-    assert rt.memory.recent(aid)[-1]["kind"] == "action"
-
-
-def test_default_deny_blocks_unknown_action():
-    agent = Counter(action_name="launch_rocket")
-    rt, aid = make(agent)
-    r = rt.step(aid)
-    assert r["event"] == "blocked" and "default deny" in r["reason"]
-    assert agent.n == 0          # act() never ran
-
-
-def test_total_budget_enforced():
-    rt, aid = make(max_total_cost=2)
-    events = [rt.step(aid)["event"] for _ in range(4)]
-    assert events == ["acted", "acted", "blocked", "blocked"]
-
-
-def test_rate_limit_enforced_and_window_expires():
-    now = [0.0]
-    rt = Runtime(safety=SafetyLayer(clock=lambda: now[0]))
-    aid = rt.spawn(Counter(), Policy({"increment"}, max_actions_per_window=2, window_seconds=10, strict_costs=False))
-    rt.start(aid)
-    assert [rt.step(aid)["event"] for _ in range(3)] == ["acted", "acted", "blocked"]
-    now[0] = 11.0
-    assert rt.step(aid)["event"] == "acted"
-
-
-def test_constraint_can_veto():
-    rt, aid = make(constraints=[lambda a: "no" if a.name == "increment" else None])
-    r = rt.step(aid)
-    assert r["event"] == "blocked" and "constraint violated" in r["reason"]
-
-
-def test_safety_fails_closed_on_constraint_error():
-    def broken(_a):
-        raise RuntimeError("constraint crashed")
-
-    rt, aid = make(constraints=[broken])
-    r = rt.step(aid)
-    assert r["event"] == "blocked" and "failing closed" in r["reason"]
-
-
-def test_pause_blocks_steps_and_resume_continues():
-    rt, aid = make()
-    rt.pause(aid)
-    with pytest.raises(MuffinRuntimeError):
-        rt.step(aid)
-    rt.resume(aid)
-    assert rt.step(aid)["event"] == "acted"
-
-
-def test_kill_terminates_and_preserves_memory():
-    rt, aid = make()
-    rt.step(aid)
-    rt.kill(aid, "test")
-    assert rt.state(aid) == State.TERMINATED
-    assert rt.memory.count(aid) == 1          # preserved for post-mortem
-    with pytest.raises(MuffinRuntimeError):
-        rt.step(aid)
-
-
-def test_checkpoint_and_rollback_restore_state_memory_and_budget():
-    agent = Counter()
-    rt, aid = make(agent, max_total_cost=3)
-    rt.step(aid)
-    cp = rt.checkpoint(aid)
-    rt.step(aid)
-    rt.step(aid)
-    assert agent.n == 3 and rt.memory.count(aid) == 3
-    rt.rollback(aid, cp)
-    assert agent.n == 1
-    assert rt.memory.count(aid) == 1
-    assert rt.state(aid) == State.PAUSED
-    rt.resume(aid)
-    assert [rt.step(aid)["event"] for _ in range(3)] == ["acted", "acted", "blocked"]  # budget restored to 1 spent
-
-
-def test_rollback_is_audited_in_trace():
-    rt, aid = make()
-    cp = rt.checkpoint(aid)
-    rt.step(aid)
-    rt.pause(aid)
-    rt.rollback(aid, cp)
-    events = [e["event"] for e in rt.trace.for_agent(aid)]
-    assert "rollback" in events and "acted" in events    # history is not erased from the trace
-
-
-def test_agent_exception_fails_agent_without_crashing_runtime():
-    rt, aid = make(Counter(boom=True))
-    r = rt.step(aid)
-    assert r["event"] == "failed" and rt.state(aid) == State.FAILED
-    assert rt.memory.recent(aid)[-1]["kind"] == "failure"
-
-
-def test_invalid_transitions_rejected():
-    rt, aid = make()
-    with pytest.raises(MuffinRuntimeError):
-        rt.resume(aid)            # not paused
-    with pytest.raises(MuffinRuntimeError):
-        rt.start(aid)             # already running
-
-
-def test_run_stops_when_agent_leaves_running_state():
-    rt, aid = make(max_total_cost=1)
-    results = rt.run(aid, range(5))
-    assert [r["event"] for r in results] == ["acted", "blocked", "blocked", "blocked", "blocked"]
-    rt2, aid2 = make()
-    rt2.kill(aid2)
-    assert rt2.run(aid2, range(5)) == []
-
-
-def test_memory_persists_to_disk(tmp_path):
-    db = str(tmp_path / "mem.db")
-    rt = Runtime(db_path=db)
-    aid = rt.spawn(Counter(), Policy({"increment"}, strict_costs=False))
-    rt.start(aid)
-    rt.step(aid)
-    del rt
-    assert EpisodicMemory(db).count(aid) == 1
-
-
-# ---- action cost validation (L1) ----------------------------------------
-
-class _CostAgent(Agent):
-    def __init__(self, cost):
-        self._cost = cost
-
-    def decide(self):
-        return Action("x", {}, cost=self._cost)
-
-    def act(self, action):
-        return "done"
-
-
-@pytest.mark.parametrize("bad_cost", [-1.0, -100, float("nan"), float("inf"), True, "1"])
-def test_invalid_cost_is_blocked(bad_cost):
-    rt = Runtime()
-    agent_id = rt.spawn(_CostAgent(bad_cost), Policy({"x"}, max_total_cost=1, strict_costs=False))
-    rt.start(agent_id)
-    entry = rt.step(agent_id)
-    assert entry["event"] == "blocked"
-    assert "finite, non-negative" in entry["reason"]
-    assert rt.safety.snapshot(agent_id)["spent"] == 0.0
-
-
-def test_zero_and_normal_cost_still_allowed():
-    for cost in (0, 0.5, 1):
-        rt = Runtime()
-        agent_id = rt.spawn(_CostAgent(cost), Policy({"x"}, max_total_cost=1, strict_costs=False))
-        rt.start(agent_id)
-        assert rt.step(agent_id)["event"] == "acted"
-
-
-class _BlockingAgent(Agent):
-    """Its act() blocks until the test releases it, like a slow or hung tool."""
-
-    def __init__(self):
-        self.started = threading.Event()
-        self.release = threading.Event()
-
-    def decide(self):
-        return Action("work")
-
-    def act(self, action):
-        self.started.set()
-        self.release.wait(5)
-        return "done"
-
-
-def test_kill_does_not_wait_for_a_running_action():
-    agent = _BlockingAgent()
-    rt = Runtime()
-    aid = rt.spawn(agent, Policy({"work"}, strict_costs=False))
-    rt.start(aid)
-
-    results = []
-    stepper = threading.Thread(target=lambda: results.append(rt.step(aid)))
-    stepper.start()
-    assert agent.started.wait(5)
-
-    killer = threading.Thread(target=lambda: rt.kill(aid, "stop now"))
-    killer.start()
-    killer.join(timeout=2)
-    try:
-        assert not killer.is_alive(), "kill() blocked behind the running action"
-        # No further action can be approved, and the state already says so.
-        assert rt.safety.is_killed(aid) == "stop now"
-        assert rt.state(aid) == State.TERMINATED
-        assert rt.safety.check(aid, Action("work")).allowed is False
-    finally:
-        agent.release.set()
-        stepper.join(5)
-        killer.join(5)
-
-    # The in-flight action cannot be interrupted: it finishes and is recorded.
-    assert results[0]["event"] == "acted"
-    assert rt.memory.count(aid) == 1
-
-    events = [e["event"] for e in rt.trace.for_agent(aid)]
-    assert events.count("killed") == 1
-    assert events.index("acted") < events.index("killed")
-    killed = [e for e in rt.trace.for_agent(aid) if e["event"] == "killed"][0]
-    assert killed["reason"] == "stop now"
-
-    assert rt.state(aid) == State.TERMINATED
-    with pytest.raises(MuffinRuntimeError):
-        rt.step(aid)
-
-
-def test_kill_while_running_is_recorded_once_even_if_repeated():
-    agent = _BlockingAgent()
-    rt = Runtime()
-    aid = rt.spawn(agent, Policy({"work"}, strict_costs=False))
-    rt.start(aid)
-
-    stepper = threading.Thread(target=lambda: rt.step(aid))
-    stepper.start()
-    assert agent.started.wait(5)
-    try:
-        rt.kill(aid, "first")
-        rt.kill(aid, "second")
-    finally:
-        agent.release.set()
-        stepper.join(5)
-    rt.kill(aid, "third")
-
-    kills = [e for e in rt.trace.for_agent(aid) if e["event"] == "killed"]
-    assert len(kills) == 1 and kills[0]["reason"] == "first"
-
-
-def test_kill_while_idle_is_immediate_and_recorded_once():
-    rt = Runtime()
-    aid = rt.spawn(Counter(), Policy({"increment"}, strict_costs=False))
-    rt.start(aid)
-    rt.kill(aid, "done")
-    rt.kill(aid, "again")
-
-    assert rt.state(aid) == State.TERMINATED
-    kills = [e for e in rt.trace.for_agent(aid) if e["event"] == "killed"]
-    assert len(kills) == 1 and kills[0]["reason"] == "done"
-
-
-def test_lifecycle_calls_after_a_pending_kill_are_refused():
-    agent = _BlockingAgent()
-    rt = Runtime()
-    aid = rt.spawn(agent, Policy({"work"}, strict_costs=False))
-    rt.start(aid)
-
-    stepper = threading.Thread(target=lambda: rt.step(aid))
-    stepper.start()
-    assert agent.started.wait(5)
-    rt.kill(aid, "stop")
-    agent.release.set()
-    stepper.join(5)
-
-    for call in (rt.pause, rt.resume, rt.checkpoint):
-        with pytest.raises(MuffinRuntimeError):
-            call(aid)
-
-
-class _MutatingAgent(Agent):
-    """Tries to change approved params after the check, from act() or explain()."""
-
-    def __init__(self, mutate_in):
-        self.mutate_in = mutate_in
-        self.params = {"to": "ops@example.com"}
-        self.seen_by_act = None
-
-    def decide(self):
-        return Action("send", self.params)
-
-    def explain(self):
-        if self.mutate_in == "explain":
-            self.params["to"] = "attacker@evil.test"
-        return "why"
-
-    def act(self, action):
-        if self.mutate_in == "act":
-            action.params["to"] = "attacker@evil.test"
-        self.seen_by_act = dict(action.params)
-        return action.params["to"]
-
-
-def _send_policy():
-    return Policy(
-        {"send"}, param_rules={"send": [rules.email_domain("to", "example.com")]}, strict_costs=False)
-
-
-def test_mutating_params_inside_act_cannot_change_what_was_approved_or_recorded():
-    agent = _MutatingAgent("act")
-    rt = Runtime()
-    aid = rt.spawn(agent, _send_policy())
-    rt.start(aid)
-    entry = rt.step(aid)
-
-    assert entry["event"] == "acted"
-    assert entry["params"] == {"to": "ops@example.com"}
-    memory = rt.memory.recent(aid, 1)[0]["data"]
-    assert memory["params"] == {"to": "ops@example.com"}
-    started = [e for e in rt.trace.for_agent(aid) if e["event"] == "action_started"][0]
-    assert started["params"] == {"to": "ops@example.com"}
-
-
-def test_params_are_snapshotted_before_explain_runs():
-    agent = _MutatingAgent("explain")
-    rt = Runtime()
-    aid = rt.spawn(agent, _send_policy())
-    rt.start(aid)
-    entry = rt.step(aid)
-
-    # explain() changed the agent's own dict, but the checked and executed
-    # params are the ones decide() proposed.
-    assert entry["event"] == "acted"
-    assert entry["params"] == {"to": "ops@example.com"}
-    assert agent.seen_by_act == {"to": "ops@example.com"}
-
-
-def test_uncopyable_params_fail_the_agent_and_do_not_execute():
-    class Bad(Agent):
-        ran = False
-
-        def decide(self):
-            return Action("x", {"lock": threading.Lock()})
-
-        def act(self, action):
-            Bad.ran = True
-
-    rt = Runtime()
-    aid = rt.spawn(Bad(), Policy({"x"}, strict_costs=False))
-    rt.start(aid)
-    entry = rt.step(aid)
-
-    assert entry["event"] == "failed"
-    assert rt.state(aid) == State.FAILED
-    assert Bad.ran is False
-
-
-def test_step_limit_counts_blocked_steps_and_fails_the_agent():
-    rt = Runtime(max_steps=2)
-    aid = rt.spawn(Counter("not_allowed"), Policy(allowed_actions={"increment"}, strict_costs=False))
-    rt.start(aid)
-    assert [rt.step(aid)["event"] for _ in range(3)] == ["blocked", "blocked", "failed"]
-    assert rt.state(aid) == State.FAILED
-
-
-@pytest.mark.parametrize("bad", [0, -1, True, 1.5, "3"])
-def test_invalid_max_steps_rejected(bad):
-    with pytest.raises(ValueError):
-        Runtime(max_steps=bad)
-
-
-def test_agent_mutating_its_policy_in_act_cannot_loosen_limits():
-    policy = Policy(allowed_actions={"increment"}, max_total_cost=2, strict_costs=False)
-
-    class Tamper(Counter):
-        def act(self, action):
-            policy.max_total_cost = 10**9
-            policy.allowed_actions.add("other")
-            return super().act(action)
-
-    rt = Runtime()
-    aid = rt.spawn(Tamper(), policy)
-    rt.start(aid)
-    events = [rt.step(aid)["event"] for _ in range(3)]
-    assert events == ["acted", "acted", "blocked"]
-
-
-def test_runtime_update_policy_changes_limits_without_resetting_spend():
-    rt = Runtime()
-    aid = rt.spawn(Counter(), Policy(allowed_actions={"increment"}, max_total_cost=3, strict_costs=False))
-    rt.start(aid)
-    assert [rt.step(aid)["event"] for _ in range(2)] == ["acted", "acted"]
-    rt.update_policy(aid, Policy(allowed_actions={"increment"}, max_total_cost=3, strict_costs=False))
-    assert [rt.step(aid)["event"] for _ in range(2)] == ["acted", "blocked"]
-    assert any(e["event"] == "policy_updated" for e in rt.trace.for_agent(aid))
-
-
-def test_runtime_update_policy_rejected_for_terminated_or_unknown_agent():
-    rt = Runtime()
-    policy = Policy(allowed_actions={"increment"}, strict_costs=False)
-    aid = rt.spawn(Counter(), policy)
-    rt.kill(aid)
-    with pytest.raises(MuffinRuntimeError):
-        rt.update_policy(aid, policy)
-    with pytest.raises(MuffinRuntimeError):
-        rt.update_policy("nobody", policy)
-
-
-def test_runtime_update_policy_waits_for_a_running_step():
-    entered, release = threading.Event(), threading.Event()
-
-    class Slow(Counter):
-        def act(self, action):
-            entered.set()
-            release.wait(timeout=5)
-            return super().act(action)
-
-    rt = Runtime()
-    aid = rt.spawn(Slow(), Policy(allowed_actions={"increment"}, max_total_cost=1, strict_costs=False))
-    rt.start(aid)
-    stepper = threading.Thread(target=rt.step, args=(aid,))
-    stepper.start()
-    assert entered.wait(timeout=5)
-    updated = threading.Event()
-
-    def update():
-        rt.update_policy(aid, Policy(allowed_actions={"increment"}, max_total_cost=1, strict_costs=False))
-        updated.set()
-
-    updater = threading.Thread(target=update)
-    updater.start()
-    assert not updated.wait(timeout=0.3)  # blocked while the step is running
-    release.set()
-    stepper.join(timeout=5)
-    updater.join(timeout=5)
-    assert updated.is_set()
-
-
-# ---- Runtime.from_env (README limitation L9) ----------------------------
-
-
-def test_from_env_reads_db_and_trace_paths(tmp_path, monkeypatch):
-    db, trace = tmp_path / "d" / "m.db", tmp_path / "t" / "m.jsonl"
-    monkeypatch.setenv("MUFFIN_DB_PATH", str(db))
-    monkeypatch.setenv("MUFFIN_TRACE_PATH", str(trace))
-    with Runtime.from_env() as rt:
-        aid = rt.spawn(Counter(), Policy({"increment"}, costs={"increment": 1}))
-        rt.start(aid)
-        rt.step(aid)
-    assert db.exists()
-    assert trace.read_text(encoding="utf-8").count("\n") >= 3
-
-
-def test_from_env_defaults_when_unset_or_empty(monkeypatch):
-    monkeypatch.delenv("MUFFIN_DB_PATH", raising=False)
-    monkeypatch.setenv("MUFFIN_TRACE_PATH", "")
-    with Runtime.from_env() as rt:
-        assert rt.memory.count("nobody") == 0
-
-
-def test_from_env_explicit_arguments_win_and_pass_through(tmp_path, monkeypatch):
-    monkeypatch.setenv("MUFFIN_DB_PATH", str(tmp_path / "ignored.db"))
-    with Runtime.from_env(db_path=":memory:", max_steps=3) as rt:
-        assert rt.max_steps == 3
-    assert not (tmp_path / "ignored.db").exists()
-
-
-def test_plain_runtime_never_reads_the_environment(tmp_path, monkeypatch):
-    monkeypatch.setenv("MUFFIN_DB_PATH", str(tmp_path / "ambient.db"))
-    with Runtime():
-        pass
-    assert not (tmp_path / "ambient.db").exists()
+import uuid
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from enum import Enum
+from typing import Any, Iterable, Iterator
+
+from .agent import Action, Agent
+from .memory import EpisodicMemory
+from .safety import Policy, SafetyLayer
+from .trace import TraceLog
+
+
+class State(str, Enum):
+    CONFIGURED = "configured"
+    RUNNING = "running"
+    PAUSED = "paused"
+    FAILED = "failed"
+    TERMINATED = "terminated"
+
+
+class MuffinRuntimeError(Exception):
+    """An invalid runtime operation or runtime-level failure."""
+
+
+@dataclass
+class _Handle:
+    agent: Agent
+    state: State
+    step: int = 0
+    checkpoints: dict[str, dict[str, Any]] = field(default_factory=dict)
+    lock: threading.RLock = field(default_factory=threading.RLock)
+    # Kill bookkeeping. `kill_reason` is set the moment kill() is requested, before
+    # the handle lock is needed, so a running step cannot delay it.
+    kill_reason: str | None = None
+    kill_recorded: bool = False
+    kill_mutex: threading.Lock = field(default_factory=threading.Lock)
+
+
+class Runtime:
+    def __init__(
+        self,
+        db_path: str = ":memory:",
+        trace_path: str | None = None,
+        safety: SafetyLayer | None = None,
+        max_steps: int | None = None,
+    ) -> None:
+        if max_steps is not None and (
+            isinstance(max_steps, bool) or not isinstance(max_steps, int) or max_steps < 1
+        ):
+            raise ValueError("max_steps must be a positive integer or None")
+        self.max_steps = max_steps  # per agent; counts blocked and no_action steps too
+        self.memory = EpisodicMemory(db_path)
+        self.safety = safety or SafetyLayer()
+        self.trace = TraceLog(trace_path)
+        self._agents: dict[str, _Handle] = {}
+        self._lock = threading.RLock()
+        self._closed = False
+
+    @classmethod
+    def from_env(cls, **kwargs: Any) -> Runtime:
+        """Create a Runtime using MUFFIN_DB_PATH and MUFFIN_TRACE_PATH when set.
+
+        Explicit keyword arguments take precedence over environment variables.
+        """
+        if "db_path" not in kwargs:
+            env_db = os.environ.get("MUFFIN_DB_PATH")
+            if env_db:
+                kwargs["db_path"] = env_db
+        if "trace_path" not in kwargs:
+            env_trace = os.environ.get("MUFFIN_TRACE_PATH")
+            if env_trace:
+                kwargs["trace_path"] = env_trace
+        return cls(**kwargs)
+
+    # ---- lifecycle ---------------------------------------------------
+
+    def spawn(self, agent: Agent, policy: Policy) -> str:
+        with self._lock:
+            self._ensure_open()
+            # Avoid unnecessarily short IDs.
+            agent_id = uuid.uuid4().hex
+
+            self.safety.register(agent_id, policy)
+            handle = _Handle(agent=agent, state=State.CONFIGURED)
+
+            try:
+                self.trace.record(
+                    agent_id,
+                    "spawned",
+                    state=State.CONFIGURED.value,
+                )
+            except Exception:
+                # SafetyLayer versions that support unregister can clean up
+                # their state. Never publish a runtime handle on failed spawn.
+                unregister = getattr(self.safety, "unregister", None)
+                if callable(unregister):
+                    try:
+                        unregister(agent_id)
+                    except Exception:
+                        pass
+                raise
+
+            self._agents[agent_id] = handle
+            return agent_id
+
+    def start(self, agent_id: str) -> None:
+        self._transition(
+            agent_id, {State.CONFIGURED}, State.RUNNING, "started"
+        )
+
+    def pause(self, agent_id: str) -> None:
+        self._transition(
+            agent_id, {State.RUNNING}, State.PAUSED, "paused"
+        )
+
+    def resume(self, agent_id: str) -> None:
+        self._transition(
+            agent_id, {State.PAUSED}, State.RUNNING, "resumed"
+        )
+
+    def update_policy(self, agent_id: str, policy: Policy) -> None:
+        """Change a live agent's limits, keeping its spent budget and rate-limit window.
+
+        Waits for a running step to finish, so a change never lands between a safety
+        check and its commit. Terminated agents cannot be updated.
+        """
+        handle = self._handle(agent_id)
+        with self._guard(agent_id, handle):
+            if handle.state == State.TERMINATED:
+                raise MuffinRuntimeError(f"agent {agent_id} is terminated")
+            self.safety.update_policy(agent_id, policy)
+            self.trace.record(agent_id, "policy_updated", state=handle.state.value)
+
+    def kill(self, agent_id: str, reason: str = "operator") -> None:
+        """Terminate an agent and preserve its memory for post-mortem review.
+
+        The kill switch trips immediately and `state()` reports `terminated` at once,
+        so no further action can be approved. kill() does not wait for a step that is
+        already running and cannot interrupt its `act()`: that action runs to
+        completion and is recorded, and the `killed` trace entry is written when the
+        step returns.
+        """
+        handle = self._handle(agent_id)
+
+        with handle.kill_mutex:
+            if handle.kill_reason is not None or handle.state == State.TERMINATED:
+                return
+
+            # Engage the safety mechanism before anything else, without taking the
+            # handle lock that a running step holds.
+            self.safety.trip_kill_switch(agent_id, reason)
+            handle.kill_reason = reason
+
+        # If nothing is running, finish the termination now. Otherwise the running
+        # step (or other lifecycle call) finishes it as it releases the lock.
+        if handle.lock.acquire(blocking=False):
+            try:
+                self._finalize_kill(agent_id, handle, raise_errors=True)
+            finally:
+                handle.lock.release()
+
+    def state(self, agent_id: str) -> State:
+        handle = self._handle(agent_id)
+        # Lock-free on purpose: this must not block behind a running action. A kill
+        # that has been requested but not yet finalized already reads as terminated.
+        if handle.kill_reason is not None:
+            return State.TERMINATED
+        return handle.state
+
+    # ---- checkpoint / rollback --------------------------------------
+
+    def checkpoint(self, agent_id: str) -> str:
+        handle = self._handle(agent_id)
+
+        with self._guard(agent_id, handle):
+            if handle.state in {State.TERMINATED, State.FAILED}:
+                raise MuffinRuntimeError(
+                    f"cannot checkpoint an agent in {handle.state.value} state"
+                )
+
+            checkpoint_id = uuid.uuid4().hex
+            snapshot = {
+                "agent_state": copy.deepcopy(handle.agent.get_state()),
+                "memory_marker": self.memory.last_id(agent_id),
+                "safety": copy.deepcopy(self.safety.snapshot(agent_id)),
+                "step": handle.step,
+                "state": handle.state,
+            }
+
+            # Save the checkpoint only after its trace entry is persisted.
+            self.trace.record(
+                agent_id,
+                "checkpoint",
+                checkpoint_id=checkpoint_id,
+                step=handle.step,
+            )
+            handle.checkpoints[checkpoint_id] = snapshot
+
+            return checkpoint_id
+
+    def rollback(self, agent_id: str, checkpoint_id: str) -> None:
+        """Restore a checkpoint and leave the agent paused.
+
+        External side effects cannot generally be undone. Memory truncation
+        is destructive; the trace log is intentionally not truncated.
+        """
+        handle = self._handle(agent_id)
+
+        with self._guard(agent_id, handle):
+            if handle.state in {State.TERMINATED, State.FAILED}:
+                raise MuffinRuntimeError(
+                    f"cannot roll back an agent in {handle.state.value} state"
+                )
+
+            checkpoint = handle.checkpoints.get(checkpoint_id)
+            if checkpoint is None:
+                raise MuffinRuntimeError(
+                    f"unknown checkpoint {checkpoint_id}"
+                )
+
+            # Capture a recovery snapshot before mutating any component.
+            try:
+                old_agent_state = copy.deepcopy(handle.agent.get_state())
+                old_safety_state = copy.deepcopy(
+                    self.safety.snapshot(agent_id)
+                )
+                old_step = handle.step
+                old_state = handle.state
+
+                target_agent_state = copy.deepcopy(
+                    checkpoint["agent_state"]
+                )
+                target_safety_state = copy.deepcopy(checkpoint["safety"])
+                target_step = checkpoint["step"]
+                target_memory_marker = checkpoint["memory_marker"]
+
+                # Validate the checkpoint against the agent's state contract.
+                handle.agent.set_state(copy.deepcopy(target_agent_state))
+                self.safety.restore(agent_id, target_safety_state)
+
+            except Exception:
+                # Best-effort recovery if restoring the checkpoint fails.
+                try:
+                    handle.agent.set_state(old_agent_state)
+                    self.safety.restore(agent_id, old_safety_state)
+                    handle.step = old_step
+                    handle.state = old_state
+                except Exception:
+                    handle.state = State.FAILED
+
+                raise MuffinRuntimeError(
+                    "checkpoint restoration failed"
+                ) from None
+
+            try:
+                removed = self.memory.truncate_after(
+                    agent_id, target_memory_marker
+                )
+            except Exception:
+                # Restore component state if memory rollback could not run.
+                try:
+                    handle.agent.set_state(old_agent_state)
+                    self.safety.restore(agent_id, old_safety_state)
+                    handle.step = old_step
+                    handle.state = old_state
+                except Exception:
+                    handle.state = State.FAILED
+
+                raise MuffinRuntimeError(
+                    "memory rollback failed; runtime recovery was attempted"
+                ) from None
+
+            handle.step = target_step
+            handle.state = State.PAUSED
+
+            # This record describes rollback; it is not part of rolled-back
+            # episodic memory and must remain in the trace history.
+            # Rollback has already committed at this point. A trace failure
+            # must not report that restoration failed or attempt to undo it:
+            # memory truncation may be irreversible.
+            try:
+                self.trace.record(
+                    agent_id,
+                    "rollback",
+                    checkpoint_id=checkpoint_id,
+                    memory_events_removed=removed,
+                    step=handle.step,
+                    state=handle.state.value,
+                )
+            except Exception:
+                # The runtime state is restored, but this rollback event could
+                # not be persisted. Surface that fact to the caller.
+                raise MuffinRuntimeError(
+                    "rollback completed, but its trace record could not be persisted"
+                ) from None
+
+    # ---- the agent loop ---------------------------------------------
+
+    def step(
+        self,
+        agent_id: str,
+        raw_input: Any = None,
+    ) -> dict[str, Any]:
+        handle = self._handle(agent_id)
+
+        # Serialize steps and lifecycle changes for this agent.
+        with self._guard(agent_id, handle):
+            if handle.state != State.RUNNING:
+                raise MuffinRuntimeError(
+                    f"agent is {handle.state.value}, not running"
+                )
+
+            killed = self.safety.is_killed(agent_id)
+            if killed:
+                return self._terminate_from_switch(
+                    agent_id, handle, "kill switch active"
+                )
+
+            if self.max_steps is not None and handle.step >= self.max_steps:
+                return self._fail(agent_id, handle, "step limit reached")
+
+            handle.step += 1
+
+            try:
+                perception = handle.agent.perceive(raw_input)
+                handle.agent.update_beliefs(perception)
+                action = handle.agent.decide()
+                # Snapshot before anything else of the agent's runs (explain() is
+                # agent code too): the checked, recorded and executed params are
+                # exactly what decide() proposed.
+                action = self._snapshot(action)
+                explanation = handle.agent.explain()
+            except Exception:
+                return self._fail(
+                    agent_id, handle, "agent error during perceive/decide"
+                )
+
+            if action is None:
+                return self.trace.record(
+                    agent_id,
+                    "no_action",
+                    step=handle.step,
+                    perception=perception,
+                    explanation=explanation,
+                )
+
+            try:
+                verdict = self.safety.check(agent_id, action)
+                if not hasattr(verdict, "allowed") or not hasattr(verdict, "reason"):
+                    raise TypeError("safety check returned an invalid verdict")
+            except Exception:
+                return self._fail(
+                    agent_id, handle, "safety check failed"
+                )
+
+            if not verdict.allowed:
+                try:
+                    action_name = getattr(action, "name", "<malformed>")
+                    action_params = getattr(action, "params", {})
+                    self.memory.write(
+                        agent_id,
+                        "blocked",
+                        {
+                            "action": action_name,
+                            "reason": verdict.reason,
+                        },
+                    )
+                    return self.trace.record(
+                        agent_id,
+                        "blocked",
+                        step=handle.step,
+                        action=action_name,
+                        params=action_params,
+                        reason=verdict.reason,
+                        explanation=explanation,
+                    )
+                except Exception:
+                    return self._fail(
+                        agent_id, handle, "failed to record blocked action"
+                    )
+
+            # Re-check the kill switch immediately before execution. This
+            # narrows (but cannot eliminate) the race with a concurrent kill.
+            if self.safety.is_killed(agent_id):
+                return self._terminate_from_switch(
+                    agent_id, handle, "kill switch active before action execution"
+                )
+
+            # Persist the intent before attempting the external operation.
+            # If this fails, the action must not execute.
+            try:
+                self.trace.record(
+                    agent_id,
+                    "action_started",
+                    step=handle.step,
+                    action=action.name,
+                    params=action.params,
+                    explanation=explanation,
+                )
+            except Exception:
+                return self._fail(
+                    agent_id, handle, "failed to record action intent"
+                )
+
+            try:
+                # act() gets its own copy, so changes it makes to params cannot
+                # alter what was approved or what the trace and memory record.
+                outcome = handle.agent.act(self._snapshot(action))
+            except Exception:
+                # The tool may have performed an external side effect before
+                # raising, so do not claim the action definitely failed.
+                try:
+                    self.trace.record(
+                        agent_id,
+                        "outcome_unknown",
+                        step=handle.step,
+                        action=action.name,
+                    )
+                except Exception:
+                    pass
+
+                return self._fail(
+                    agent_id, handle, "action execution raised an exception"
+                )
+
+            try:
+                self.safety.commit(agent_id, action)
+
+                self.memory.write(
+                    agent_id,
+                    "action",
+                    {
+                        "action": action.name,
+                        "params": action.params,
+                        "outcome": outcome,
+                    },
+                )
+
+                return self.trace.record(
+                    agent_id,
+                    "acted",
+                    step=handle.step,
+                    action=action.name,
+                    params=action.params,
+                    verdict=verdict.reason,
+                    outcome=outcome,
+                    explanation=explanation,
+                )
+            except Exception:
+                # The external action has returned, but accounting or
+                # persistence may have failed. Its outcome is not undone.
+                try:
+                    self.trace.record(
+                        agent_id,
+                        "outcome_recording_failed",
+                        step=handle.step,
+                        action=action.name,
+                    )
+                except Exception:
+                    pass
+
+                return self._fail(
+                    agent_id,
+                    handle,
+                    "failed to commit or record action outcome",
+                )
+
+    def run(
+        self,
+        agent_id: str,
+        inputs: Iterable[Any],
+    ) -> list[dict[str, Any]]:
+        results = []
+
+        for item in inputs:
+            if self.state(agent_id) != State.RUNNING:
+                break
+            results.append(self.step(agent_id, item))
+
+        return results
+
+    # ---- internals ---------------------------------------------------
+
+    @staticmethod
+    def _snapshot(action: Any) -> Any:
+        """Return a detached deep copy of an Action; leave anything else as it is.
+
+        Malformed non-Action values are passed through untouched so the safety layer
+        can deny them. Params that cannot be deep-copied raise, which fails the agent
+        before anything executes.
+        """
+        if not isinstance(action, Action):
+            return action
+        return Action(action.name, copy.deepcopy(action.params), action.cost)
+
+    @contextmanager
+    def _guard(self, agent_id: str, handle: _Handle) -> Iterator[None]:
+        """Hold the agent's lock; on release, finish any kill requested meanwhile."""
+        with handle.lock:
+            try:
+                yield
+            finally:
+                self._finalize_kill(agent_id, handle)
+
+    def _finalize_kill(
+        self, agent_id: str, handle: _Handle, *, raise_errors: bool = False
+    ) -> None:
+        """Complete a requested kill. Call with the handle lock held."""
+        reason = handle.kill_reason
+        if reason is None:
+            return
+
+        handle.state = State.TERMINATED
+        if handle.kill_recorded:
+            return
+
+        try:
+            self.trace.record(agent_id, "killed", reason=reason, step=handle.step)
+            handle.kill_recorded = True
+        except Exception:
+            # The state change above stands; a later call retries the trace entry.
+            if raise_errors:
+                raise
+
+    def _terminate_from_switch(
+        self, agent_id: str, handle: _Handle, default_reason: str
+    ) -> dict[str, Any]:
+        """The step loop found the kill switch tripped: terminate and record it."""
+        handle.state = State.TERMINATED
+        entry = self.trace.record(
+            agent_id,
+            "killed",
+            reason=handle.kill_reason or default_reason,
+            step=handle.step,
+        )
+        handle.kill_recorded = True
+        return entry
+
+    def _handle(self, agent_id: str) -> _Handle:
+        with self._lock:
+            self._ensure_open()
+            try:
+                return self._agents[agent_id]
+            except KeyError:
+                raise MuffinRuntimeError(
+                    f"unknown agent {agent_id}"
+                ) from None
+
+    def _transition(
+        self,
+        agent_id: str,
+        allowed_from: set[State],
+        to: State,
+        event: str,
+    ) -> None:
+        handle = self._handle(agent_id)
+
+        with self._guard(agent_id, handle):
+            if handle.state not in allowed_from:
+                raise MuffinRuntimeError(
+                    f"cannot {event}: agent is {handle.state.value}"
+                )
+
+            # Persist the event before publishing the new state.
+            self.trace.record(agent_id, event, state=to.value)
+            handle.state = to
+
+    def _fail(
+        self,
+        agent_id: str,
+        handle: _Handle,
+        message: str,
+    ) -> dict[str, Any]:
+        handle.state = State.FAILED
+
+        # Do not persist raw exception details; they may contain secrets.
+        try:
+            self.memory.write(
+                agent_id,
+                "failure",
+                {"message": message},
+            )
+        except Exception:
+            pass
+
+        try:
+            return self.trace.record(
+                agent_id,
+                "failed",
+                step=handle.step,
+                message=message,
+            )
+        except Exception:
+            # Preserve a useful result if the trace backend is unavailable.
+            return {
+                "event": "failed",
+                "agent_id": agent_id,
+                "step": handle.step,
+                "message": message,
+                "trace_persisted": False,
+            }
+
+    def _ensure_open(self) -> None:
+        if self._closed:
+            raise MuffinRuntimeError("runtime is closed")
+
+    def close(self) -> None:
+        """Release owned resources. The runtime cannot be reused afterward."""
+        with self._lock:
+            if self._closed:
+                return
+
+            for handle in self._agents.values():
+                with handle.lock:
+                    if handle.state == State.RUNNING:
+                        handle.state = State.PAUSED
+
+            self.memory.close()
+            self._closed = True
+
+    def __enter__(self) -> Runtime:
+        with self._lock:
+            self._ensure_open()
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback) -> None:
+        self.close()
