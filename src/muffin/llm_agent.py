@@ -14,7 +14,6 @@ from typing import Any, Callable
 from .agent import Action, Agent
 from .providers import Completer
 
-
 SYSTEM_PROMPT = """You are an agent running inside a controlled runtime.
 
 Choose at most ONE action per turn from the available tools, or choose
