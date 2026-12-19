@@ -7,7 +7,6 @@ for compatibility, but destructive truncation is not an immutable audit log.
 from __future__ import annotations
 
 import json
-import math
 import sqlite3
 import threading
 import time
