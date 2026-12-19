@@ -7,7 +7,7 @@ import time
 from collections import deque
 from dataclasses import dataclass, field, replace
 from numbers import Real
-from typing import Callable, Any
+from typing import Any, Callable
 
 from .agent import Action
 
