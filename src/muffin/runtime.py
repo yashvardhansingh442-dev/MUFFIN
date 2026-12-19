@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import copy
+import os
 import threading
 import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Iterator, Iterable
+from typing import Any, Iterable, Iterator
 
 from .agent import Action, Agent
 from .memory import EpisodicMemory
@@ -60,6 +61,22 @@ class Runtime:
         self._agents: dict[str, _Handle] = {}
         self._lock = threading.RLock()
         self._closed = False
+
+    @classmethod
+    def from_env(cls, **kwargs: Any) -> Runtime:
+        """Create a Runtime using MUFFIN_DB_PATH and MUFFIN_TRACE_PATH when set.
+
+        Explicit keyword arguments take precedence over environment variables.
+        """
+        if "db_path" not in kwargs:
+            env_db = os.environ.get("MUFFIN_DB_PATH")
+            if env_db:
+                kwargs["db_path"] = env_db
+        if "trace_path" not in kwargs:
+            env_trace = os.environ.get("MUFFIN_TRACE_PATH")
+            if env_trace:
+                kwargs["trace_path"] = env_trace
+        return cls(**kwargs)
 
     # ---- lifecycle ---------------------------------------------------
 
@@ -227,7 +244,7 @@ class Runtime:
                 handle.agent.set_state(copy.deepcopy(target_agent_state))
                 self.safety.restore(agent_id, target_safety_state)
 
-            except Exception as exc:
+            except Exception:
                 # Best-effort recovery if restoring the checkpoint fails.
                 try:
                     handle.agent.set_state(old_agent_state)
