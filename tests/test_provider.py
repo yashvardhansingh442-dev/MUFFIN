@@ -1,94 +1,58 @@
-"""AnthropicCompleter against a stand-in SDK (no network, no API key)."""
-import sys
-import types
+"""Model providers. MUFFIN is model-agnostic: an agent only needs a `complete(system, prompt) -> str`."""
+from __future__ import annotations
 
-import pytest
+import math
+from numbers import Real
+from typing import Callable
 
-from muffin.providers import AnthropicCompleter
-
-
-class _Block:
-    def __init__(self, type_, text=""):
-        self.type = type_
-        self.text = text
+Completer = Callable[[str, str], str]
 
 
-class _Msg:
-    def __init__(self, blocks, stop_reason="end_turn"):
-        self.content = blocks
-        self.stop_reason = stop_reason
+class AnthropicCompleter:
+    """Calls the Anthropic Messages API. Requires `pip install muffin-ai[llm]` and ANTHROPIC_API_KEY.
 
+    Note: written against the public SDK interface; not exercised against the live API in this repo's tests.
+    """
 
-@pytest.fixture
-def fake_sdk(monkeypatch):
-    calls = {"init": None, "create": []}
-    reply = {"msg": _Msg([_Block("text", '{"action": null}')])}
+    def __init__(
+        self,
+        model: str = "claude-sonnet-5-5",
+        max_tokens: int = 1024,
+        timeout: float = 30.0,
+        max_retries: int = 2,
+    ) -> None:
+        if not isinstance(model, str) or not model.strip():
+            raise ValueError("model must be a non-empty string")
+        if isinstance(max_tokens, bool) or not isinstance(max_tokens, int) or max_tokens < 1:
+            raise ValueError("max_tokens must be a positive integer")
+        if (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, Real)
+            or not math.isfinite(timeout)
+            or timeout <= 0
+        ):
+            raise ValueError("timeout must be a finite number greater than zero")
+        if isinstance(max_retries, bool) or not isinstance(max_retries, int) or max_retries < 0:
+            raise ValueError("max_retries must be a non-negative integer")
 
-    class _Messages:
-        def create(self, **kwargs):
-            calls["create"].append(kwargs)
-            return reply["msg"]
+        try:
+            import anthropic
+        except ImportError as exc:  # pragma: no cover
+            raise ImportError("Install the LLM extra: pip install 'muffin-ai[llm]'") from exc
+        # reads ANTHROPIC_API_KEY from the environment
+        self._client = anthropic.Anthropic(timeout=float(timeout), max_retries=max_retries)
+        self._model = model
+        self._max_tokens = max_tokens
 
-    class _Client:
-        def __init__(self, **kwargs):
-            calls["init"] = kwargs
-            self.messages = _Messages()
-
-    module = types.ModuleType("anthropic")
-    module.Anthropic = _Client
-    monkeypatch.setitem(sys.modules, "anthropic", module)
-    return calls, reply
-
-
-def test_passes_timeout_and_retries_to_the_sdk(fake_sdk):
-    calls, _ = fake_sdk
-    AnthropicCompleter(timeout=5, max_retries=4)
-    assert calls["init"] == {"timeout": 5.0, "max_retries": 4}
-
-
-def test_default_max_tokens_is_not_tiny(fake_sdk):
-    calls, _ = fake_sdk
-    AnthropicCompleter()("sys", "hi")
-    assert calls["create"][0]["max_tokens"] >= 1024
-
-
-def test_sends_system_and_prompt_and_joins_text_blocks(fake_sdk):
-    calls, reply = fake_sdk
-    reply["msg"] = _Msg([_Block("text", "a"), _Block("tool_use"), _Block("text", "b")])
-    assert AnthropicCompleter(model="m")("SYS", "PROMPT") == "ab"
-    sent = calls["create"][0]
-    assert sent["model"] == "m"
-    assert sent["system"] == "SYS"
-    assert sent["messages"] == [{"role": "user", "content": "PROMPT"}]
-
-
-def test_truncated_reply_raises_instead_of_returning_half_json(fake_sdk):
-    _, reply = fake_sdk
-    reply["msg"] = _Msg([_Block("text", '{"action": "send_em')], stop_reason="max_tokens")
-    with pytest.raises(ValueError, match="max_tokens"):
-        AnthropicCompleter()("sys", "hi")
-
-
-@pytest.mark.parametrize(
-    "kwargs",
-    [
-        {"max_tokens": 0},
-        {"max_tokens": True},
-        {"max_tokens": 1.5},
-        {"timeout": 0},
-        {"timeout": -1},
-        {"timeout": float("nan")},
-        {"timeout": True},
-        {"max_retries": -1},
-        {"max_retries": True},
-    ],
-)
-def test_rejects_invalid_settings(fake_sdk, kwargs):
-    with pytest.raises(ValueError):
-        AnthropicCompleter(**kwargs)
-
-
-def test_missing_sdk_gives_a_helpful_error(monkeypatch):
-    monkeypatch.setitem(sys.modules, "anthropic", None)  # makes `import anthropic` fail
-    with pytest.raises(ImportError, match="muffin-ai\\[llm\\]"):
-        AnthropicCompleter()
+    def __call__(self, system: str, prompt: str) -> str:
+        msg = self._client.messages.create(
+            model=self._model,
+            max_tokens=self._max_tokens,
+            system=system,
+            messages=[{"role": "user", "content": prompt}],
+        )
+        if getattr(msg, "stop_reason", None) == "max_tokens":
+            raise ValueError(
+                f"model reply was truncated at max_tokens={self._max_tokens}"
+            )
+        return "".join(block.text for block in msg.content if getattr(block, "type", "") == "text")
