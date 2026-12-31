@@ -99,16 +99,16 @@ python examples/llm_agent.py --live
 | L5 | Only actions routed through `Runtime.step` are governed. | Medium | Keep all side effects inside actions |
 | L6 | Shared mutable `params` (**fixed** by deep-copying before checks and `act()`). | Fixed | n/a |
 | L7 | Post-approval and `no_action` trace failures fail the agent safely. If the trace backend is down, the failure record may be lost. | Low | Use reliable storage |
-| L8 | Traces record `perception`, `params`, and `outcome` verbatim. | Low-Medium | Do not pass secrets |
+| L8 | Traces and memory record `perception`, `params`, and `outcome` verbatim unless `redact=True` (or a custom redactor) is enabled. | Low-Medium | Pass `redact=True` or a custom redactor to `Runtime`/`TraceLog`/`EpisodicMemory` |
 | L9 | `MUFFIN_*` env vars ignored (**fixed** via opt-in `Runtime.from_env()`). | Fixed | n/a |
 | L10 | `AnthropicCompleter` has no live-API tests or model-call budget. | Low | Set `max_tokens` and retry policy |
 | L11 | `one_of` uses equality (`True == 1`); `"action": null` without `params` reports invalid params (**fixed**). | Fixed | n/a |
 | L12 | Concurrency lacks stress tests across SQLite, trace file, and shared runtimes. | Low | One runtime per thread/process |
 | L13 | No formal guarantees or sandbox boundary. | n/a | Do not connect to critical systems |
-| L14 | `max_steps` defaults to `None`; no model-call budget or tool timeout. | Medium | Set `max_steps` and timeouts |
-| L15 | `kill()` cannot interrupt an active `act()`. | Medium | Use tool timeouts or subprocesses |
+| L14 | `max_steps`, `max_model_calls`, and `action_timeout` all default to `None`. | Medium | Configure `max_steps`, `max_model_calls`, and `action_timeout` |
+| L15 | `kill()` cannot forcibly terminate an active Python `act()` thread (timed-out daemon threads may still finish side effects). | Medium | Set `action_timeout` or run tools in subprocesses |
 
-**Budget note:** Use **integer units** (for example cents or tokens) for `max_total_cost` and `costs`. Floating-point rounding can cause sums like `0.1 + 0.1 + 0.1` to exceed `0.3` and block the third action.
+**Budget note:** `SafetyLayer` uses exact `Decimal` arithmetic internally (so float literals like `0.1 + 0.1 + 0.1` equal `0.3`). Integer or `Decimal` units are still recommended for financial accounting.
 
 **Email rule note:** `rules.email_domain` rejects `,`, `;`, `<`, and `>` as well as whitespace, multiple `@` signs, newlines, subdomains, and suffix tricks.
 

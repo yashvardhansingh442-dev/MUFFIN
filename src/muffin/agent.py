@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Any
 
 
@@ -30,7 +31,7 @@ class Action:
 
     name: str
     params: dict[str, Any] = field(default_factory=dict)
-    cost: float = 1.0
+    cost: float | Decimal = 1.0
 
 
 class Agent(ABC):

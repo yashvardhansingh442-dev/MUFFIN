@@ -23,6 +23,7 @@ from .agent import Action, Agent
 from .llm_agent import LLMAgent, Tool
 from .memory import EpisodicMemory
 from .providers import AnthropicCompleter, Completer
+from .redaction import DEFAULT_REDACTED_KEYS, REDACTED, Redactor, redact_secrets
 from .runtime import MuffinRuntimeError, Runtime, State
 from .safety import Policy, SafetyLayer, Verdict
 from .trace import TraceLog
@@ -32,16 +33,20 @@ __all__ = [
     "Agent",
     "AnthropicCompleter",
     "Completer",
+    "DEFAULT_REDACTED_KEYS",
     "EpisodicMemory",
     "LLMAgent",
     "MuffinRuntimeError",
     "Policy",
+    "REDACTED",
+    "Redactor",
     "Runtime",
     "SafetyLayer",
     "State",
     "Tool",
     "TraceLog",
     "Verdict",
+    "redact_secrets",
     "rules",
 ]
 

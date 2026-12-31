@@ -14,6 +14,8 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from .redaction import Redactor, resolve_redactor
+
 
 def _json_default(value: Any) -> Any:
     """Serialize unsupported objects without exposing their repr contents."""
@@ -47,8 +49,13 @@ class TraceLog:
         {"decision_id", "agent_id", "ts", "event"}
     )
 
-    def __init__(self, path: str | None = None) -> None:
+    def __init__(
+        self,
+        path: str | None = None,
+        redact: Redactor | bool = False,
+    ) -> None:
         self._path = Path(path) if path is not None else None
+        self._redactor = resolve_redactor(redact)
         self.entries: list[dict[str, Any]] = []
         self._lock = threading.RLock()
 
@@ -72,6 +79,12 @@ class TraceLog:
         if collisions:
             names = ", ".join(sorted(collisions))
             raise ValueError(f"Reserved trace field(s): {names}")
+
+        if self._redactor is not None:
+            redacted = self._redactor(fields)
+            if not isinstance(redacted, dict):
+                raise ValueError("redactor must return a dictionary")
+            fields = redacted
 
         entry = {
             "decision_id": uuid.uuid4().hex,

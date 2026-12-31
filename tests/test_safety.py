@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 import pytest
 
 from muffin.agent import Action
@@ -224,3 +226,38 @@ def test_opting_out_of_strict_costs_trusts_the_declared_cost():
     layer = SafetyLayer()
     layer.register("a", Policy(allowed_actions={"x"}, max_total_cost=2, strict_costs=False))
     assert layer.check("a", Action("x", {}, cost=2)).allowed
+
+
+def test_decimal_budget_avoids_float_rounding_errors():
+    layer = SafetyLayer()
+    layer.register("a", Policy(allowed_actions={"x"}, max_total_cost=0.3, costs={"x": 0.1}))
+    action = Action("x")
+    for _ in range(3):
+        assert layer.check("a", action).allowed
+        layer.commit("a", action)
+    assert layer.snapshot("a")["spent"] == Decimal("0.3")
+    assert not layer.check("a", action).allowed
+
+
+def test_explicit_decimal_costs_and_restore():
+    layer = SafetyLayer()
+    layer.register(
+        "a",
+        Policy(
+            allowed_actions={"x"},
+            max_total_cost=Decimal("0.30"),
+            costs={"x": Decimal("0.10")},
+        ),
+    )
+    action = Action("x")
+    layer.commit("a", action)
+    snap = layer.snapshot("a")
+    assert snap["spent"] == Decimal("0.10")
+
+    layer.commit("a", action)
+    layer.restore("a", snap)
+    assert layer.snapshot("a")["spent"] == Decimal("0.20")  # monotonic
+
+    for bad in (Decimal("NaN"), Decimal("-1"), Decimal("Infinity")):
+        with pytest.raises(ValueError):
+            layer.restore("a", {"spent": bad})

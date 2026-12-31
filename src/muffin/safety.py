@@ -6,6 +6,7 @@ import threading
 import time
 from collections import deque
 from dataclasses import dataclass, field, replace
+from decimal import Decimal, InvalidOperation
 from numbers import Real
 from typing import Any, Callable
 
@@ -14,35 +15,64 @@ from .agent import Action
 Constraint = Callable[[Action], str | None]
 ParamRule = Callable[[dict], str | None]
 
+_ZERO = Decimal("0")
+_INF = Decimal("Infinity")
+
+
+def _to_decimal(value: Any) -> Decimal:
+    """Convert a validated numeric value to an exact Decimal.
+
+    Floats are converted via ``str(value)`` so decimal literals like ``0.1``
+    preserve their intended base-10 value (``0.1 + 0.1 + 0.1 == 0.3``).
+    """
+    if isinstance(value, Decimal):
+        return value
+    if isinstance(value, int):
+        return Decimal(value)
+    if isinstance(value, float):
+        if math.isnan(value):
+            return Decimal("NaN")
+        if math.isinf(value):
+            return _INF if value > 0 else -_INF
+        return Decimal(str(value))
+    return Decimal(str(value))
+
 
 def _valid_cost(value: Any) -> bool:
     """Accept finite, non-negative numeric costs; bool is deliberately rejected."""
-    if not isinstance(value, Real) or isinstance(value, bool):
+    if isinstance(value, bool) or not isinstance(value, (Real, Decimal)):
         return False
-    num = float(value)
-    return math.isfinite(num) and num >= 0
+    try:
+        dec = _to_decimal(value)
+    except (InvalidOperation, ValueError):
+        return False
+    return dec.is_finite() and dec >= _ZERO
 
 
 def _valid_budget(value: Any) -> bool:
     """Budgets may be positive infinity (unlimited), but never NaN or negative."""
-    if not isinstance(value, Real) or isinstance(value, bool):
+    if isinstance(value, bool) or not isinstance(value, (Real, Decimal)):
         return False
-    num = float(value)
-    return not math.isnan(num) and num >= 0
+    try:
+        dec = _to_decimal(value)
+    except (InvalidOperation, ValueError):
+        return False
+    return not dec.is_nan() and dec >= _ZERO
 
 
 @dataclass
 class Policy:
     allowed_actions: set[str]
-    # Use integer units (for example cents or tokens) to avoid float rounding
-    # where sums like 0.1 + 0.1 + 0.1 exceed 0.3 and block the third action.
-    max_total_cost: float = float("inf")
+    # Exact Decimal arithmetic is used internally so decimal floats such as
+    # 0.1 + 0.1 + 0.1 never falsely exceed 0.3. Integer or Decimal units are
+    # still recommended for financial accounting.
+    max_total_cost: float | Decimal = float("inf")
     max_actions_per_window: int | None = None
     window_seconds: float = 60.0
     constraints: list[Constraint] = field(default_factory=list)
     param_rules: dict[str, list[ParamRule]] = field(default_factory=dict)
     # Trusted cost per action name; overrides the cost the agent declares.
-    costs: dict[str, float] = field(default_factory=dict)
+    costs: dict[str, float | Decimal] = field(default_factory=dict)
     # On by default: every allowed action must have an entry in `costs`, and the
     # agent-declared `Action.cost` is never used (closes the under-reporting gap, L1).
     # Pass strict_costs=False only to trust the cost the agent declares.
@@ -62,7 +92,7 @@ class SafetyLayer:
 
         self._clock = clock
         self._policies: dict[str, Policy] = {}
-        self._spent: dict[str, float] = {}
+        self._spent: dict[str, Decimal] = {}
         self._recent: dict[str, deque[float]] = {}
         self._killed: dict[str, str] = {}
         self._lock = threading.RLock()
@@ -145,14 +175,14 @@ class SafetyLayer:
         return None
 
     @staticmethod
-    def _effective_cost(policy: Policy, action: Action) -> float:
+    def _effective_cost(policy: Policy, action: Action) -> Decimal:
         """Policy-owned cost wins; the agent's declared cost is a fallback only when
         the policy is not strict. In strict mode a missing entry raises (fail closed)."""
         if action.name in policy.costs:
-            return policy.costs[action.name]
+            return _to_decimal(policy.costs[action.name])
         if policy.strict_costs:
             raise ValueError(f"no policy cost for action {action.name!r}")
-        return action.cost
+        return _to_decimal(action.cost)
 
     @staticmethod
     def _snapshot(policy: Policy) -> Policy:
@@ -191,7 +221,7 @@ class SafetyLayer:
 
         with self._lock:
             self._policies[agent_id] = policy
-            self._spent[agent_id] = 0.0
+            self._spent[agent_id] = _ZERO
             self._recent[agent_id] = deque()
             self._killed.pop(agent_id, None)
 
@@ -247,7 +277,9 @@ class SafetyLayer:
         # Validate mutable policy state again in case it was changed after registration.
         self._validate_policy(policy)
 
-        if self._spent[agent_id] + self._effective_cost(policy, action) > policy.max_total_cost:
+        if self._spent[agent_id] + self._effective_cost(policy, action) > _to_decimal(
+            policy.max_total_cost
+        ):
             return Verdict(False, "total action budget exceeded")
 
         if policy.max_actions_per_window is not None:
@@ -294,7 +326,7 @@ class SafetyLayer:
 
             policy = self._policies[agent_id]
             new_spent = self._spent[agent_id] + self._effective_cost(policy, action)
-            if not math.isfinite(new_spent) or new_spent > policy.max_total_cost:
+            if not new_spent.is_finite() or new_spent > _to_decimal(policy.max_total_cost):
                 raise ValueError("commit would exceed the action budget")
 
             self._spent[agent_id] = new_spent
@@ -302,24 +334,27 @@ class SafetyLayer:
 
     # ---- checkpoint support -----------------------------------------
 
-    def snapshot(self, agent_id: str) -> dict[str, float]:
+    def snapshot(self, agent_id: str) -> dict[str, Decimal]:
         with self._lock:
             if agent_id not in self._policies:
                 raise ValueError("no policy registered for agent")
             return {"spent": self._spent[agent_id]}
 
-    def restore(self, agent_id: str, snap: dict[str, float]) -> None:
+    def restore(self, agent_id: str, snap: dict[str, Any]) -> None:
         """Restore budget spend monotonically; never refunds spend, and rate limits/kill switches are not rolled back."""
         if not isinstance(snap, dict) or "spent" not in snap:
             raise ValueError("snapshot must contain 'spent'")
 
-        spent = snap["spent"]
-        if not _valid_budget(spent) or not math.isfinite(spent):
+        raw_spent = snap["spent"]
+        if not _valid_budget(raw_spent):
+            raise ValueError("snapshot spend must be finite and non-negative")
+        spent = _to_decimal(raw_spent)
+        if not spent.is_finite():
             raise ValueError("snapshot spend must be finite and non-negative")
 
         with self._lock:
             if agent_id not in self._policies:
                 raise ValueError("no policy registered for agent")
-            if spent > self._policies[agent_id].max_total_cost:
+            if spent > _to_decimal(self._policies[agent_id].max_total_cost):
                 raise ValueError("snapshot spend exceeds the current budget")
-            self._spent[agent_id] = max(self._spent[agent_id], float(spent))
+            self._spent[agent_id] = max(self._spent[agent_id], spent)

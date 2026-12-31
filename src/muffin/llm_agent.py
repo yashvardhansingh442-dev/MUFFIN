@@ -121,6 +121,7 @@ class LLMAgent(Agent):
         tools: list[Tool],
         goal: str,
         history_limit: int = 8,
+        max_model_calls: int | None = None,
     ) -> None:
         if (
             isinstance(history_limit, bool)
@@ -128,6 +129,12 @@ class LLMAgent(Agent):
             or history_limit < 0
         ):
             raise ValueError("history_limit must be a non-negative integer")
+        if max_model_calls is not None and (
+            isinstance(max_model_calls, bool)
+            or not isinstance(max_model_calls, int)
+            or max_model_calls < 1
+        ):
+            raise ValueError("max_model_calls must be a positive integer or None")
 
         self._complete = complete
         self._tools: dict[str, Tool] = {}
@@ -158,6 +165,9 @@ class LLMAgent(Agent):
         self.goal = goal
         self.history: list[dict[str, Any]] = []
         self._history_limit = history_limit
+        self.max_model_calls = max_model_calls
+        # Monotonic: intentionally not reset by set_state()/rollback.
+        self.model_calls = 0
         self._perception: Any = None
         self._why: str | None = None
 
@@ -192,6 +202,11 @@ class LLMAgent(Agent):
     def decide(self) -> Action | None:
         self._why = None
 
+        if self.max_model_calls is not None and self.model_calls >= self.max_model_calls:
+            self._why = "Model call budget exceeded"
+            return None
+
+        self.model_calls += 1
         try:
             reply = self._complete(SYSTEM_PROMPT, self.build_prompt())
         except Exception:

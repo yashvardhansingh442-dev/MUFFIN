@@ -2,16 +2,19 @@
 from __future__ import annotations
 
 import copy
+import math
 import os
 import threading
 import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from enum import Enum
+from numbers import Real
 from typing import Any, Iterable, Iterator
 
 from .agent import Action, Agent
 from .memory import EpisodicMemory
+from .redaction import Redactor
 from .safety import Policy, SafetyLayer
 from .trace import TraceLog
 
@@ -49,15 +52,25 @@ class Runtime:
         trace_path: str | None = None,
         safety: SafetyLayer | None = None,
         max_steps: int | None = None,
+        action_timeout: float | None = None,
+        redact: Redactor | bool = False,
     ) -> None:
         if max_steps is not None and (
             isinstance(max_steps, bool) or not isinstance(max_steps, int) or max_steps < 1
         ):
             raise ValueError("max_steps must be a positive integer or None")
+        if action_timeout is not None and (
+            isinstance(action_timeout, bool)
+            or not isinstance(action_timeout, Real)
+            or not math.isfinite(action_timeout)
+            or action_timeout <= 0
+        ):
+            raise ValueError("action_timeout must be a finite number greater than zero or None")
         self.max_steps = max_steps  # per agent; counts blocked and no_action steps too
-        self.memory = EpisodicMemory(db_path)
+        self.action_timeout = float(action_timeout) if action_timeout is not None else None
+        self.memory = EpisodicMemory(db_path, redact=redact)
         self.safety = safety or SafetyLayer()
-        self.trace = TraceLog(trace_path)
+        self.trace = TraceLog(trace_path, redact=redact)
         self._agents: dict[str, _Handle] = {}
         self._lock = threading.RLock()
         self._closed = False
@@ -416,7 +429,24 @@ class Runtime:
             try:
                 # act() gets its own copy, so changes it makes to params cannot
                 # alter what was approved or what the trace and memory record.
-                outcome = handle.agent.act(self._snapshot(action))
+                outcome = self._run_action(handle.agent, self._snapshot(action))
+            except TimeoutError:
+                # The daemon worker thread cannot be forcibly killed in Python,
+                # so external side effects may still complete.
+                try:
+                    self.trace.record(
+                        agent_id,
+                        "outcome_unknown",
+                        step=handle.step,
+                        action=action.name,
+                        reason="action_timeout",
+                    )
+                except Exception:
+                    pass
+
+                return self._fail(
+                    agent_id, handle, "action execution timed out"
+                )
             except Exception:
                 # The tool may have performed an external side effect before
                 # raising, so do not claim the action definitely failed.
@@ -491,6 +521,33 @@ class Runtime:
         return results
 
     # ---- internals ---------------------------------------------------
+
+    def _run_action(self, agent: Agent, action: Action) -> Any:
+        """Execute ``agent.act(action)``, optionally bounded by ``action_timeout``.
+
+        When a timeout is configured, execution runs in a daemon thread so a hung
+        tool cannot stall ``step()`` indefinitely. Python cannot forcibly terminate
+        a thread, so a timed-out call is treated as ``outcome_unknown``.
+        """
+        if self.action_timeout is None:
+            return agent.act(action)
+
+        box: dict[str, Any] = {}
+
+        def _worker() -> None:
+            try:
+                box["result"] = agent.act(action)
+            except BaseException as exc:  # pragma: no cover - propagated below
+                box["error"] = exc
+
+        worker = threading.Thread(target=_worker, daemon=True)
+        worker.start()
+        worker.join(timeout=self.action_timeout)
+        if worker.is_alive():
+            raise TimeoutError(f"action exceeded timeout of {self.action_timeout}s")
+        if "error" in box:
+            raise box["error"]
+        return box.get("result")
 
     @staticmethod
     def _snapshot(action: Any) -> Any:

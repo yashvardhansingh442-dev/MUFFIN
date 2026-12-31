@@ -13,6 +13,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from .redaction import Redactor, resolve_redactor
+
 
 def _json_default(value: Any) -> dict[str, str]:
     """Represent unsupported objects without exposing their repr contents."""
@@ -44,9 +46,15 @@ def _escape_like(text: str) -> str:
 class EpisodicMemory:
     """SQLite event storage, scoped by agent ID."""
 
-    def __init__(self, path: str = ":memory:") -> None:
+    def __init__(
+        self,
+        path: str = ":memory:",
+        redact: Redactor | bool = False,
+    ) -> None:
         if not isinstance(path, str) or not path:
             raise ValueError("path must be a non-empty string")
+
+        self._redactor = resolve_redactor(redact)
 
         if path != ":memory:" and not path.startswith("file:"):
             Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -115,6 +123,11 @@ class EpisodicMemory:
 
         if not isinstance(data, dict):
             raise ValueError("data must be a dictionary")
+
+        if self._redactor is not None:
+            data = self._redactor(data)
+            if not isinstance(data, dict):
+                raise ValueError("redactor must return a dictionary")
 
         # Serialize before opening the transaction. Unsupported objects
         # are represented by type, not arbitrary repr output.

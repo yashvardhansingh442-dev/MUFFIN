@@ -213,3 +213,33 @@ def test_allowed_name_that_is_not_a_tool_is_an_error_result_not_a_crash():
     r = rt.step(aid)
     assert r["event"] == "acted" and "no such tool" in str(r["outcome"])
     assert rt.state(aid) == State.RUNNING
+
+
+@pytest.mark.parametrize("bad_limit", [0, -1, True])
+def test_invalid_max_model_calls_rejected(bad_limit):
+    with pytest.raises(ValueError):
+        LLMAgent(lambda system, prompt: "{}", TOOLS, goal="g", max_model_calls=bad_limit)
+
+
+def test_max_model_calls_budget_is_enforced_and_monotonic():
+    model = scripted(*[reply("add", {"a": 1, "b": 1}) for _ in range(5)])
+    rt = Runtime()
+    agent = LLMAgent(model, TOOLS, goal="g", max_model_calls=2)
+    aid = rt.spawn(agent, Policy(allowed_actions={"add"}, costs={"add": 1}))
+    rt.start(aid)
+
+    cp = rt.checkpoint(aid)
+    assert rt.step(aid)["event"] == "acted"
+    assert rt.step(aid)["event"] == "acted"
+    r3 = rt.step(aid)
+    assert r3["event"] == "no_action"
+    assert "budget" in r3["explanation"].lower()
+    assert len(model.seen) == 2
+
+    # Rollback must not refund model calls.
+    rt.pause(aid)
+    rt.rollback(aid, cp)
+    rt.resume(aid)
+    r4 = rt.step(aid)
+    assert r4["event"] == "no_action"
+    assert len(model.seen) == 2

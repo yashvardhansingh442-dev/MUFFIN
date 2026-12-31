@@ -536,3 +536,58 @@ def test_plain_runtime_never_reads_the_environment(tmp_path, monkeypatch):
     with Runtime():
         pass
     assert not (tmp_path / "ambient.db").exists()
+
+
+class _SlowAgent(Agent):
+    def __init__(self, release: threading.Event, boom: bool = False):
+        self.release = release
+        self.boom = boom
+
+    def decide(self):
+        return Action("slow")
+
+    def act(self, action):
+        self.release.wait(timeout=2.0)
+        if self.boom:
+            raise RuntimeError("worker boom")
+        return "done"
+
+
+@pytest.mark.parametrize("bad_timeout", [0, -1, float("nan"), float("inf"), True])
+def test_invalid_action_timeout_rejected(bad_timeout):
+    with pytest.raises(ValueError):
+        Runtime(action_timeout=bad_timeout)
+
+
+def test_action_timeout_allows_fast_action_and_fails_hung_action():
+    fast_release = threading.Event()
+    fast_release.set()
+    rt = Runtime(action_timeout=0.5)
+    aid = rt.spawn(_SlowAgent(fast_release), Policy(allowed_actions={"slow"}, costs={"slow": 1}))
+    rt.start(aid)
+    assert rt.step(aid)["outcome"] == "done"
+
+    hang = threading.Event()
+    rt_slow = Runtime(action_timeout=0.05)
+    aid2 = rt_slow.spawn(_SlowAgent(hang), Policy(allowed_actions={"slow"}, costs={"slow": 1}))
+    rt_slow.start(aid2)
+    try:
+        r = rt_slow.step(aid2)
+        assert r["event"] == "failed"
+        assert "timed out" in r["message"]
+        assert rt_slow.state(aid2) == State.FAILED
+        events = [e for e in rt_slow.trace.for_agent(aid2) if e["event"] == "outcome_unknown"]
+        assert len(events) == 1 and events[0]["reason"] == "action_timeout"
+    finally:
+        hang.set()
+
+
+def test_action_timeout_propagates_worker_exception():
+    release = threading.Event()
+    release.set()
+    rt = Runtime(action_timeout=0.5)
+    aid = rt.spawn(_SlowAgent(release, boom=True), Policy(allowed_actions={"slow"}, costs={"slow": 1}))
+    rt.start(aid)
+    r = rt.step(aid)
+    assert r["event"] == "failed"
+    assert "exception" in r["message"]
