@@ -58,4 +58,4 @@ These topics map onto open items in the main README. They are not a reason to ju
 ## Notes on order
 
 - Tiers 4 and 5 are year 3 onwards in the document: "do not rush here."
-- Topics 13 to 15 reappear in `simulation/` (Pillar 3). Build them once, in whichever folder you reach first, and link from the other.
+- Topics 13 to 15 reappear in `Physics_&_sim/` (Pillar 3). Build them once, in whichever folder you reach first, and link from the other.

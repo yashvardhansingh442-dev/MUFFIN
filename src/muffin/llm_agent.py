@@ -6,6 +6,7 @@ whether those actions may execute.
 """
 from __future__ import annotations
 
+import copy
 import json
 import math
 from dataclasses import dataclass
@@ -266,7 +267,7 @@ class LLMAgent(Agent):
         return self._why
 
     def get_state(self) -> dict[str, Any]:
-        return {"history": list(self.history)}
+        return {"history": copy.deepcopy(self.history)}
 
     def set_state(self, state: dict[str, Any]) -> None:
         """Restore a validated history checkpoint."""

@@ -17,22 +17,18 @@ ParamRule = Callable[[dict], str | None]
 
 def _valid_cost(value: Any) -> bool:
     """Accept finite, non-negative numeric costs; bool is deliberately rejected."""
-    return (
-        isinstance(value, Real)
-        and not isinstance(value, bool)
-        and math.isfinite(value)
-        and value >= 0
-    )
+    if not isinstance(value, Real) or isinstance(value, bool):
+        return False
+    num = float(value)
+    return math.isfinite(num) and num >= 0
 
 
 def _valid_budget(value: Any) -> bool:
     """Budgets may be positive infinity (unlimited), but never NaN or negative."""
-    return (
-        isinstance(value, Real)
-        and not isinstance(value, bool)
-        and not math.isnan(value)
-        and value >= 0
-    )
+    if not isinstance(value, Real) or isinstance(value, bool):
+        return False
+    num = float(value)
+    return not math.isnan(num) and num >= 0
 
 
 @dataclass

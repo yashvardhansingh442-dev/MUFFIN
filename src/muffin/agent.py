@@ -22,10 +22,10 @@ class Action:
             snapshots them right after `decide()`, checks and records the snapshot,
             and hands `act()` its own copy, so changing them later cannot alter
             what was approved (README limitation L6).
-        cost: a finite number >= 0 that is counted against the agent's budget.
-            The safety layer rejects invalid values, but the agent still declares its
-            own cost and can under-report it (README limitation L1). Take costs from
-            trusted code, such as a tool table.
+        cost: a finite number >= 0 representing the action's declared cost.
+            By default (`Policy.strict_costs=True`), the safety layer ignores this
+            field and enforces trusted costs from `Policy.costs` instead. It is
+            only used when a policy sets `strict_costs=False`.
     """
 
     name: str

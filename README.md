@@ -7,7 +7,7 @@
 [![CI](https://github.com/yashvardhansingh442-dev/MUFFIN/actions/workflows/ci.yml/badge.svg)](https://github.com/yashvardhansingh442-dev/MUFFIN/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![Dependencies](https://img.shields.io/badge/runtime%20deps-0-brightgreen)
-![Tests](https://img.shields.io/badge/tests-183%20passing%20(local)-brightgreen)
+![Tests](https://img.shields.io/badge/tests-183%20passing%20%28local%29-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-87%25-yellowgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Status](https://img.shields.io/badge/status-early%20prototype-orange)
@@ -784,7 +784,7 @@ and the trace for that agent reads `spawned, started, action_started, acted, act
 ---
 ## 11. Quick start
 
-Requires **Python 3.10+** as declared in `pyproject.toml`. CI runs 3.10 through 3.15, plus a lint and type-check job (`ruff`, `mypy`). The core package has no runtime dependencies.
+Requires **Python 3.10+** as declared in `pyproject.toml`. CI runs 3.10 through 3.14, plus a lint and type-check job (`ruff`, `mypy`). The core package has no runtime dependencies.
 
 ```bash
 git clone https://github.com/yashvardhansingh442-dev/MUFFIN.git

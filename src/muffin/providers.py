@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 from numbers import Real
-from typing import Callable
+from typing import Any, Callable
 
 Completer = Callable[[str, str], str]
 
@@ -40,9 +40,9 @@ class AnthropicCompleter:
         except ImportError as exc:  # pragma: no cover
             raise ImportError("Install the LLM extra: pip install 'muffin-ai[llm]'") from exc
         # reads ANTHROPIC_API_KEY from the environment
-        self._client = anthropic.Anthropic(timeout=float(timeout), max_retries=max_retries)
-        self._model = model
-        self._max_tokens = max_tokens
+        self._client: Any = anthropic.Anthropic(timeout=float(timeout), max_retries=max_retries)
+        self._model: str = model
+        self._max_tokens: int = max_tokens
 
     def __call__(self, system: str, prompt: str) -> str:
         msg = self._client.messages.create(
