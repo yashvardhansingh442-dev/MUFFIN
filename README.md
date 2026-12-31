@@ -1,5 +1,5 @@
 <div align="center">
-<img src="docs/assets/banner.png" alt="MUFFIN.AI: a safety-and-memory runtime for AI agents. 0 runtime dependencies, 188 tests, 87% coverage, about 9 microseconds per safety check" width="100%">
+<img src="docs/assets/banner.svg" alt="MUFFIN: safety, lifecycle, memory, and trace runtime for AI agents. 0 runtime dependencies, 188 tests, 87.3% coverage" width="100%">
 
 [![CI](https://github.com/yashvardhansingh442-dev/MUFFIN/actions/workflows/ci.yml/badge.svg)](https://github.com/yashvardhansingh442-dev/MUFFIN/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
