@@ -5,7 +5,7 @@ Palette (strictly 4 colors):
     BLACK  = #000000
     WHITE  = #FFFFFF
     ORANGE = #FF6B00
-    RED    = #FF1E26
+    ORANGE    = #FF1E26
 
 Every number is measured (LOC, tests, coverage, latency) or parsed from docs/reference.md.
 
@@ -34,9 +34,6 @@ sys.path.insert(0, str(ROOT / "src"))
 BLACK = "#000000"
 WHITE = "#FFFFFF"
 ORANGE = "#FF6B00"
-RED = "#FF1E26"
-
-FONT = "'Courier New', Courier, monospace"
 
 
 def run(*args: str) -> str:
@@ -154,210 +151,191 @@ def percentile(vals: list[float], p: float) -> float:
     return sv[idx]
 
 
+# --------------------------------------------------------------------------- pixel font
+# 5x7 bitmap glyphs, one int per row. Drawn as paths so GitHub renders them the same everywhere.
+_ROWS = """
+A 14 17 17 31 17 17 17|B 30 17 17 30 17 17 30|C 14 17 16 16 16 17 14|D 30 17 17 17 17 17 30
+E 31 16 16 30 16 16 31|F 31 16 16 30 16 16 16|G 14 17 16 23 17 17 15|H 17 17 17 31 17 17 17
+I 14 4 4 4 4 4 14|J 7 2 2 2 2 18 12|K 17 18 20 24 20 18 17|L 16 16 16 16 16 16 31
+M 17 27 21 21 17 17 17|N 17 25 21 19 17 17 17|O 14 17 17 17 17 17 14|P 30 17 17 30 16 16 16
+Q 14 17 17 17 21 18 13|R 30 17 17 30 20 18 17|S 15 16 16 14 1 1 30|T 31 4 4 4 4 4 4
+U 17 17 17 17 17 17 14|V 17 17 17 10 10 4 4|W 17 17 17 21 21 21 10|X 17 17 10 4 10 17 17
+Y 17 17 10 4 4 4 4|Z 31 1 2 4 8 16 31|0 14 17 19 21 25 17 14|1 4 12 4 4 4 4 14
+2 14 17 1 2 4 8 31|3 30 1 1 14 1 1 30|4 2 6 10 18 31 2 2|5 31 16 30 1 1 17 14
+6 6 8 16 30 17 17 14|7 31 1 2 4 8 8 8|8 14 17 17 14 17 17 14|9 14 17 17 15 1 2 12
+. 0 0 0 0 0 12 12|, 0 0 0 0 12 4 8|: 0 12 12 0 12 12 0|( 2 4 8 8 8 4 2
+) 8 4 2 2 2 4 8|/ 1 1 2 4 8 16 16|- 0 0 0 31 0 0 0|+ 0 4 4 31 4 4 0
+= 0 0 31 0 31 0 0|< 2 4 8 16 8 4 2|> 8 4 2 1 2 4 8|? 14 17 1 2 4 0 4
+% 24 25 2 4 8 19 3|_ 0 0 0 0 0 0 31|& 12 18 20 8 21 18 13|' 4 4 8 0 0 0 0
+"""
+GLYPHS = {e[0]: [int(v) for v in e[2:].split()] for e in re.split(r"[|\n]", _ROWS.strip())}
+
+
 # --------------------------------------------------------------------------- SVG primitives
 class SVG:
-    def __init__(self, w: int, h: int, bg: str = BLACK) -> None:
-        self.w = w
-        self.h = h
-        self.parts: list[str] = [
+    def __init__(self, w: int, h: int, title: str = "") -> None:
+        self.w, self.h = w, h
+        self.parts = [
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
-            f'viewBox="0 0 {w} {h}" shape-rendering="crispEdges">',
-            f'<rect x="0" y="0" width="{w}" height="{h}" fill="{bg}"/>',
+            f'viewBox="0 0 {w} {h}" shape-rendering="crispEdges">'
         ]
+        self.px_box(8, 8, w - 24, h - 24, border=WHITE, shadow=ORANGE, t=6)
+        if title:
+            self.text(40, 56, title, p=3)
+            for i in range((w - 80) // 16):  # dotted divider
+                self.rect(40 + i * 16, 68, 8, 4, ORANGE)
 
-    def rect(self, x: int | float, y: int | float, w: int | float, h: int | float,
-             fill: str = BLACK, stroke: str | None = None, sw: int = 2) -> None:
-        st = f' stroke="{stroke}" stroke-width="{sw}"' if stroke else ""
+    def rect(self, x: float, y: float, w: float, h: float, fill: str = BLACK) -> None:
         self.parts.append(
-            f'<rect x="{int(round(x))}" y="{int(round(y))}" '
-            f'width="{max(0, int(round(w)))}" height="{max(0, int(round(h)))}" '
-            f'fill="{fill}"{st}/>'
+            f'<rect x="{round(x)}" y="{round(y)}" width="{max(0, round(w))}" '
+            f'height="{max(0, round(h))}" fill="{fill}"/>'
         )
 
     def px_box(self, x: int, y: int, w: int, h: int, border: str = WHITE,
                fill: str = BLACK, shadow: str | None = None, t: int = 4) -> None:
-        """Authentic stepped pixel-art box with optional hard offset shadow."""
+        """Box with notched pixel corners and an optional hard offset shadow."""
         if shadow:
-            self.rect(x + t, y + t, w, h, fill=shadow)
-        self.rect(x + t, y, w - 2 * t, h, fill=border)
-        self.rect(x, y + t, w, h - 2 * t, fill=border)
-        self.rect(x + t, y + t, w - 2 * t, h - 2 * t, fill=fill)
+            self.rect(x + t * 2, y + h, w - t * 2, t, shadow)
+            self.rect(x + w, y + t * 2, t, h - t * 2, shadow)
+        self.rect(x + t, y, w - 2 * t, h, border)
+        self.rect(x, y + t, w, h - 2 * t, border)
+        self.rect(x + t, y + t, w - 2 * t, h - 2 * t, fill)
 
-    def px_bar(self, x: int, y: int, w: int, h: int, color: str, seg: int = 10, gap: int = 2) -> None:
-        """Segmented 8-bit bar built from discrete pixel blocks."""
-        cx = x
-        end = x + w
-        while cx < end:
-            bw = min(seg, end - cx)
-            self.rect(cx, y, bw, h, fill=color)
-            cx += seg + gap
+    def text(self, x: float, y: float, s: str, p: int = 2,
+             color: str = WHITE, anchor: str = "start") -> None:
+        """Draw s in the bitmap font; (x, y) is the baseline, p the pixel size."""
+        s = s.upper()
+        width = max(0, len(s) * 6 - 1) * p
+        x = round(x - {"start": 0, "middle": width / 2, "end": width}[anchor])
+        assert x >= 0 and x + width <= self.w, f"text overflows canvas: {s!r}"
+        top = round(y) - 7 * p
+        d = []
+        for i, ch in enumerate(s):
+            if ch == " ":
+                continue
+            for r, bits in enumerate(GLYPHS[ch]):
+                for c in range(5):
+                    if bits & (16 >> c):
+                        d.append(f"M{x + (i * 6 + c) * p} {top + r * p}h{p}v{p}h-{p}z")
+        self.parts.append(f'<path fill="{color}" d="{"".join(d)}"><title>{html.escape(s)}</title></path>')
 
-    def line(self, x1: int, y1: int, x2: int, y2: int, color: str = WHITE, sw: int = 2) -> None:
-        self.parts.append(
-            f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{color}" stroke-width="{sw}"/>'
-        )
+    def bar(self, x: int, y: int, w: int, h: int, color: str) -> None:
+        for cx in range(x, x + max(w, 12), 14):
+            self.rect(cx, y, min(12, x + max(w, 12) - cx), h, color)
 
-    def arrow_r(self, x1: int, y: int, x2: int, color: str = WHITE, t: int = 4) -> None:
-        self.rect(x1, y - t // 2, max(0, x2 - x1 - 2 * t), t, fill=color)
-        # pixel arrowhead
-        self.rect(x2 - 2 * t, y - 2 * t, t, 4 * t, fill=color)
-        self.rect(x2 - t, y - t, t, 2 * t, fill=color)
+    def arrow_r(self, x1: int, y: int, x2: int, color: str = WHITE) -> None:
+        self.rect(x1, y - 2, x2 - x1 - 8, 4, color)
+        for i, hh in enumerate((16, 8)):
+            self.rect(x2 - 8 + i * 4, y - hh / 2, 4, hh, color)
 
-    def arrow_d(self, x: int, y1: int, y2: int, color: str = WHITE, t: int = 4) -> None:
-        self.rect(x - t // 2, y1, t, max(0, y2 - y1 - 2 * t), fill=color)
-        self.rect(x - 2 * t, y2 - 2 * t, 4 * t, t, fill=color)
-        self.rect(x - t, y2 - t, 2 * t, t, fill=color)
+    def arrow_d(self, x: int, y1: int, y2: int, color: str = WHITE) -> None:
+        self.rect(x - 2, y1, 4, y2 - y1 - 8, color)
+        for i, ww in enumerate((16, 8)):
+            self.rect(x - ww / 2, y2 - 8 + i * 4, ww, 4, color)
 
-    def text(self, x: int | float, y: int | float, s: str, size: int = 14,
-             color: str = WHITE, bold: bool = False, anchor: str = "start") -> None:
-        fw = "700" if bold else "400"
-        esc = html.escape(s)
-        self.parts.append(
-            f'<text x="{int(round(x))}" y="{int(round(y))}" font-family="{FONT}" '
-            f'font-size="{size}" font-weight="{fw}" fill="{color}" text-anchor="{anchor}">{esc}</text>'
-        )
-
-    def pixel_muffin(self, x: int, y: int, p: int = 4) -> None:
-        """Tiny 9x9 crisp pixel-art MUFFIN icon (strictly 4 colors)."""
+    def muffin(self, x: int, y: int, p: int) -> None:
         grid = [
-            "....R....",
-            "...RRR...",
-            "..OOOOO..",
-            ".OWWWOWO.",
-            "OOOOOOOOO",
-            ".WWWWWWW.",
-            ".W.W.W.W.",
-            "..WWWWW..",
-            "..W.W.W..",
+            ".......RR.......",
+            "......RWRR......",
+            "......RRRR......",
+            "....OOORROOO....",
+            "..OOWOOOOOOOOO..",
+            ".OOWOOOOORROOOO.",
+            ".OOOORROOOOOOOO.",
+            "OOOOOOOOOOOWOOOO",
+            "OOOOOOOOOOOOOOOO",
+            ".WWWWWWWWWWWWWW.",
+            "..WOWWOWWOWWOW..",
+            "..WOWWOWWOWWOW..",
+            "..WOWWOWWOWWOW..",
+            "...WWWWWWWWWW...",
         ]
-        cmap = {"R": RED, "O": ORANGE, "W": WHITE}
+        colors = {"R": WHITE, "O": ORANGE, "W": WHITE}
         for r, row in enumerate(grid):
             for c, ch in enumerate(row):
-                if ch in cmap:
-                    self.rect(x + c * p, y + r * p, p, p, fill=cmap[ch])
+                if ch in colors:
+                    self.rect(x + c * p, y + r * p, p, p, colors[ch])
+
+    def node(self, x: int, y: int, w: int, h: int, lines: list[tuple[str, str]],
+             border: str = WHITE, shadow: str | None = None) -> None:
+        self.px_box(x, y, w, h, border=border, shadow=shadow)
+        top = y + (h - (len(lines) * 24 - 10)) // 2
+        for i, (label, color) in enumerate(lines):
+            self.text(x + w // 2, top + 14 + i * 24, label, color=color, anchor="middle")
 
     def save(self, name: str) -> None:
         OUT.mkdir(parents=True, exist_ok=True)
-        self.parts.append("</svg>")
         path = OUT / name
-        path.write_text("\n".join(self.parts) + "\n", encoding="utf-8")
+        path.write_text("\n".join([*self.parts, "</svg>"]) + "\n", encoding="utf-8")
         print(f"wrote {path}")
+
+
+def coverage(S: dict) -> str:
+    return f"{S['cov_total']:.1f}%" if S["cov_total"] is not None else "N/A"
 
 
 # --------------------------------------------------------------------------- assets
 def banner(S: dict) -> None:
-    g = SVG(1200, 260)
-    g.px_box(16, 16, 1168, 228, border=WHITE, fill=BLACK, shadow=ORANGE, t=4)
-    g.pixel_muffin(52, 46, p=6)
-    g.text(124, 82, "MUFFIN", size=44, color=WHITE, bold=True)
-    g.text(312, 82, "v0.1", size=18, color=ORANGE, bold=True)
-    g.text(124, 112, "SAFETY-AND-MEMORY RUNTIME FOR AI AGENTS (PYTHON / 0 DEPS)", size=14, color=WHITE)
-
-    nodes = [
-        (52, 190, "AGENT.DECIDE()", WHITE),
-        (282, 120, "ACTION", ORANGE),
-        (442, 230, "SAFETYLAYER.CHECK()", RED),
-        (712, 170, "AGENT.ACT()", WHITE),
-        (922, 226, "MEMORY + TRACE", ORANGE),
-    ]
-    for nx, nw, label, col in nodes:
-        g.px_box(nx, 140, nw, 46, border=col, fill=BLACK, t=3)
-        g.text(nx + nw // 2, 169, label, size=13, color=col, bold=True, anchor="middle")
-    g.arrow_r(244, 163, 280, WHITE, t=3)
-    g.arrow_r(404, 163, 440, ORANGE, t=3)
-    g.arrow_r(674, 163, 710, WHITE, t=3)
-    g.arrow_r(884, 163, 920, ORANGE, t=3)
-
-    loc_total = sum(S["loc"].values())
-    p50 = statistics.median(S["lat_samples"])
-    cov = f"{S['cov_total']:.1f}%" if S["cov_total"] is not None else "n/a"
-    g.rect(52, 200, 1096, 2, fill=WHITE)
-    stats = f"LOC {loc_total:,}  |  TESTS {S['passed']}/{S['n_tests']}  |  COV {cov}  |  CHECK P50 {p50:.1f} US  |  STEP {S['step_us']:.0f} US  |  PY {S['py_version']}"
-    g.text(600, 226, stats, size=13, color=WHITE, bold=True, anchor="middle")
+    g = SVG(1200, 312)
+    g.muffin(52, 48, 9)
+    g.text(232, 118, "MUFFIN", p=10)
+    g.text(604, 118, "v0.1", p=3, color=ORANGE)
+    g.text(232, 156, "SAFETY AND MEMORY RUNTIME", p=3, color=ORANGE)
+    g.text(232, 184, "FOR AI AGENTS")
+    for i, (label, color) in enumerate((
+        (f"{S['passed']}/{S['n_tests']} TESTS", WHITE),
+        (f"{coverage(S)} COVERAGE", ORANGE),
+        ("0 DEPENDENCIES", ORANGE),
+    )):
+        g.text(1144, 68 + i * 30, label, color=color, anchor="end")
+    steps = [("DECIDE", WHITE), ("CHECK", ORANGE), ("ACT", WHITE), ("REMEMBER", ORANGE), ("TRACE", ORANGE)]
+    for i, (label, color) in enumerate(steps):
+        x = 48 + i * 228
+        g.node(x, 212, 180, 52, [(label, color)], border=color)
+        if i < len(steps) - 1:
+            g.arrow_r(x + 184, 238, x + 224)
     g.save("banner.svg")
 
 
 def flow(S: dict) -> None:
-    g = SVG(1200, 560)
-    g.px_box(16, 16, 1168, 528, border=WHITE, fill=BLACK, t=4)
-    g.text(44, 56, "RUNTIME.STEP() FLOWCHART", size=22, color=WHITE, bold=True)
-    g.text(44, 78, "DEFAULT DENY / FAIL CLOSED / AGENT NEVER EXECUTES DIRECTLY", size=12, color=ORANGE, bold=True)
+    g = SVG(1200, 600, "RUNTIME.STEP() FLOWCHART")
+    g.node(44, 116, 220, 48, [("RAW_INPUT", WHITE)])
+    g.arrow_d(154, 166, 204)
+    g.node(44, 206, 220, 104, [("PERCEIVE()", WHITE), ("UPDATE_BELIEFS()", WHITE), ("DECIDE()+COPY", ORANGE)])
 
-    # Left: input -> perceive/decide
-    g.px_box(44, 128, 196, 48, border=WHITE, fill=BLACK, t=3)
-    g.text(142, 157, "RAW_INPUT", size=13, color=WHITE, bold=True, anchor="middle")
-    g.arrow_d(142, 178, 212, WHITE, t=3)
+    g.arrow_d(100, 312, 372, ORANGE)
+    g.text(112, 346, "EXCEPTION", color=ORANGE)
+    g.node(44, 374, 168, 52, [("STATE.FAILED", ORANGE)], border=ORANGE, shadow=ORANGE)
 
-    g.px_box(44, 214, 196, 84, border=WHITE, fill=BLACK, t=3)
-    g.text(142, 240, "PERCEIVE()", size=12, color=WHITE, bold=True, anchor="middle")
-    g.text(142, 260, "UPDATE_BELIEFS()", size=12, color=WHITE, anchor="middle")
-    g.text(142, 280, "DECIDE() + COPY", size=12, color=ORANGE, bold=True, anchor="middle")
+    # decide() returned None: recorded before any safety check
+    g.rect(242, 312, 4, 162, WHITE)
+    g.arrow_r(242, 472, 318)
+    g.text(256, 346, "NONE")
+    g.node(320, 446, 356, 60, [("TRACE 'NO_ACTION'", WHITE), ("TRACE ERROR: FAILED", ORANGE)])
 
-    # Exception -> FAILED
-    g.arrow_d(142, 300, 356, RED, t=3)
-    g.text(152, 332, "EXCEPTION", size=11, color=RED, bold=True)
-    g.px_box(44, 358, 196, 52, border=RED, fill=BLACK, shadow=RED, t=3)
-    g.text(142, 389, "STATE.FAILED", size=13, color=RED, bold=True, anchor="middle")
+    g.arrow_r(266, 258, 318, ORANGE)
+    g.px_box(320, 116, 356, 302, border=ORANGE, shadow=ORANGE)
+    g.text(498, 146, "SAFETYLAYER.CHECK()", color=ORANGE, anchor="middle")
+    g.rect(336, 158, 324, 4, ORANGE)
+    for i, c in enumerate((
+        "1. KILL SWITCH OFF?", "2. POLICY EXISTS?", "3. ACTION VALID?", "4. ACTION ALLOWED?",
+        "5. WITHIN BUDGET?", "6. UNDER RATE LIMIT?", "7. PARAM RULES OK?", "8. CONSTRAINTS OK?",
+    )):
+        g.text(340, 190 + i * 30, c)
 
-    # Action -> SafetyLayer
-    g.arrow_r(242, 256, 294, ORANGE, t=3)
-    g.text(268, 244, "ACT", size=11, color=ORANGE, bold=True, anchor="middle")
+    g.arrow_r(680, 190, 734)
+    g.text(707, 176, "YES", anchor="middle")
+    g.node(736, 154, 200, 72, [("KILL RE-CHECK", WHITE), ("TRACE INTENT", ORANGE)])
+    g.arrow_r(940, 190, 974)
+    g.node(976, 154, 180, 72, [("AGENT.ACT()", WHITE), ("ERROR: UNKNOWN", ORANGE)])
+    g.arrow_d(1066, 228, 290, ORANGE)
+    g.node(976, 292, 180, 72, [("SAFETY.COMMIT", ORANGE), ("MEMORY + TRACE", WHITE)], border=ORANGE)
 
-    g.px_box(296, 108, 338, 276, border=ORANGE, fill=BLACK, shadow=ORANGE, t=3)
-    g.text(465, 134, "SAFETYLAYER.CHECK() [8]", size=13, color=ORANGE, bold=True, anchor="middle")
-    g.rect(314, 144, 302, 2, fill=ORANGE)
-    checks = [
-        "1. KILL SWITCH OFF?",
-        "2. POLICY REGISTERED?",
-        "3. VALID ACTION & COST >= 0?",
-        "4. IN ALLOWED_ACTIONS?",
-        "5. SPENT + COST <= BUDGET?",
-        "6. UNDER RATE LIMIT WINDOW?",
-        "7. PARAM_RULES PASS?",
-        "8. CONSTRAINTS PASS?",
-    ]
-    for i, c in enumerate(checks):
-        g.text(318, 172 + i * 26, c, size=12, color=WHITE)
+    g.arrow_r(680, 328, 734, ORANGE)
+    g.text(707, 314, "NO", color=ORANGE, anchor="middle")
+    g.node(736, 292, 200, 72, [("BLOCKED", ORANGE), ("MEMORY + TRACE", WHITE)], border=ORANGE, shadow=ORANGE)
 
-    # None -> no_action
-    g.arrow_d(465, 386, 408, WHITE, t=3)
-    g.text(274, 434, "IF NONE:", size=11, color=WHITE, bold=True)
-    g.px_box(348, 410, 234, 48, border=WHITE, fill=BLACK, t=3)
-    g.text(465, 432, "TRACE 'NO_ACTION'", size=12, color=WHITE, bold=True, anchor="middle")
-    g.text(465, 448, "(NAN / ERR -> FAILED)", size=10, color=RED, anchor="middle")
-
-    # Allow path
-    g.arrow_r(636, 192, 694, WHITE, t=3)
-    g.text(665, 178, "ALLOW", size=11, color=WHITE, bold=True, anchor="middle")
-    g.px_box(696, 158, 206, 68, border=WHITE, fill=BLACK, t=3)
-    g.text(799, 185, "KILL RE-CHECK", size=12, color=WHITE, bold=True, anchor="middle")
-    g.text(799, 207, "TRACE 'ACTION_STARTED'", size=11, color=ORANGE, anchor="middle")
-
-    g.arrow_r(904, 192, 954, WHITE, t=3)
-    g.px_box(956, 158, 196, 68, border=WHITE, fill=BLACK, t=3)
-    g.text(1054, 185, "AGENT.ACT(COPY)", size=12, color=WHITE, bold=True, anchor="middle")
-    g.text(1054, 207, "ERR -> UNKNOWN", size=11, color=RED, anchor="middle")
-
-    g.arrow_d(1054, 228, 278, ORANGE, t=3)
-    g.px_box(956, 280, 196, 84, border=ORANGE, fill=BLACK, t=3)
-    g.text(1054, 306, "SAFETY.COMMIT()", size=12, color=ORANGE, bold=True, anchor="middle")
-    g.text(1054, 326, "MEMORY 'ACTION'", size=11, color=WHITE, anchor="middle")
-    g.text(1054, 346, "TRACE 'ACTED'", size=11, color=WHITE, anchor="middle")
-
-    # Deny path
-    g.arrow_r(636, 316, 694, RED, t=3)
-    g.text(665, 302, "DENY", size=11, color=RED, bold=True, anchor="middle")
-    g.px_box(696, 280, 206, 72, border=RED, fill=BLACK, shadow=RED, t=3)
-    g.text(799, 308, "BLOCKED (NOT RUN)", size=12, color=RED, bold=True, anchor="middle")
-    g.text(799, 330, "MEMORY + TRACE 'BLOCKED'", size=10, color=WHITE, anchor="middle")
-
-    # Footer invariant
-    g.px_box(44, 478, 1108, 42, border=WHITE, fill=BLACK, t=2)
-    g.text(
-        598, 504,
-        "ROLLBACK: RESTORES STATE + MEMORY  |  NEVER REFUNDS SPENT BUDGET  |  TRACE IS NEVER TRUNCATED",
-        size=12, color=ORANGE, bold=True, anchor="middle",
-    )
+    g.node(44, 526, 1108, 36, [("ROLLBACK: STATE + MEMORY ONLY. SPENT BUDGET IS NEVER REFUNDED", ORANGE)])
     g.save("flow.svg")
 
 
@@ -366,195 +344,138 @@ def kpis(S: dict) -> None:
     done = sum(r[2] for r in S["roadmap"])
     total = sum(r[2] + r[3] for r in S["roadmap"])
     p50 = statistics.median(S["lat_samples"])
-    p99 = percentile(S["lat_samples"], 99)
-    cov = f"{S['cov_total']:.1f}%" if S["cov_total"] is not None else "n/a"
     cards = [
-        (f"{sum(S['loc'].values()):,}", "NON-BLANK LOC", f"{len(S['loc'])} MODULES", WHITE),
-        (f"{S['passed']}/{S['n_tests']}", "TESTS PASSING", f"{S['test_seconds']:.2f}S" if S["test_seconds"] else "N/A", ORANGE),
-        (cov, "LINE COVERAGE", "PYTEST-COV", WHITE),
-        (f"{p50:.1f} US", "CHECK P50", f"P99 {p99:.0f} US", ORANGE),
-        (f"{S['step_us']:.0f} US", "FULL STEP", "CHECK+ACT+LOG", WHITE),
-        (f"{done}/{total}", "ROADMAP DONE", "STAGES A-E", RED),
+        (f"{sum(S['loc'].values()):,}", "LINES OF CODE", WHITE),
+        (f"{S['passed']}/{S['n_tests']}", "TESTS PASSING", ORANGE),
+        (coverage(S), "LINE COVERAGE", WHITE),
+        (f"{p50:.1f}US", "CHECK P50", ORANGE),
+        (f"{S['step_us']:.0f}US", "FULL STEP", WHITE),
+        (f"{done}/{total}", "ROADMAP DONE", ORANGE),
     ]
-    cw, gap = 180, 14
-    x = 25
-    for big, label, sub, col in cards:
-        g.px_box(x, 26, cw, 152, border=col, fill=BLACK, shadow=col if col != WHITE else ORANGE, t=3)
-        g.rect(x + 3, y := 29, cw - 6, 8, fill=col)
-        g.text(x + cw // 2, 96, big, size=24, color=col, bold=True, anchor="middle")
-        g.text(x + cw // 2, 130, label, size=11, color=WHITE, bold=True, anchor="middle")
-        g.text(x + cw // 2, 152, sub, size=10, color=ORANGE, anchor="middle")
-        x += cw + gap
+    for i, (big, label, color) in enumerate(cards):
+        x = 32 + i * 190
+        g.px_box(x, 30, 176, 144, border=color, shadow=color if color != WHITE else ORANGE)
+        g.rect(x + 4, 34, 168, 12, color)
+        g.text(x + 88, 108, big, p=4 if len(big) <= 7 else 3, color=color, anchor="middle")
+        g.text(x + 88, 148, label, anchor="middle")
     g.save("kpis.svg")
 
 
 def code_map(S: dict) -> None:
     loc = dict(sorted(S["loc"].items(), key=lambda kv: -kv[1]))
     total = sum(loc.values())
-    maxn = max(loc.values())
-    g = SVG(1200, 410)
-    g.px_box(16, 16, 1168, 378, border=WHITE, fill=BLACK, t=4)
-    g.text(44, 54, f"SOURCE SIZE: NON-BLANK LINES PER MODULE (TOTAL {total:,})", size=19, color=WHITE, bold=True)
-    y = 88
-    for name, n in loc.items():
-        pct = n / total * 100
-        bw = max(6, int(n / maxn * 760))
-        col = RED if n >= 500 else ORANGE if n >= 200 else WHITE
-        g.text(220, y + 16, f"{name}.py", size=14, color=WHITE, bold=True, anchor="end")
-        g.px_bar(240, y + 2, bw, 20, col, seg=12, gap=2)
-        g.text(240 + bw + 14, y + 16, f"{n} ({pct:.0f}%)", size=13, color=col, bold=True)
-        y += 33
+    g = SVG(1200, 120 + 34 * len(loc), f"LINES PER MODULE (TOTAL {total:,})")
+    for i, (name, n) in enumerate(loc.items()):
+        y = 90 + i * 34
+        bw = int(n / max(loc.values()) * 680)
+        color = ORANGE if n >= 200 else WHITE
+        g.text(250, y + 18, f"{name}.py", anchor="end")
+        g.bar(270, y + 2, bw, 18, color)
+        g.text(270 + max(bw, 12) + 16, y + 18, f"{n} ({n / total * 100:.0f}%)", color=color)
     g.save("code_map.svg")
 
 
 def quality(S: dict) -> None:
-    g = SVG(1200, 410)
-    g.px_box(16, 16, 1168, 378, border=WHITE, fill=BLACK, t=4)
-    g.text(44, 54, f"TESTS & COVERAGE ({S['passed']}/{S['n_tests']} PASSING, {S['cov_total']:.1f}% TOTAL)", size=19, color=WHITE, bold=True)
-
-    # Left: tests per file
-    g.text(44, 86, "TEST CASES PER FILE", size=13, color=ORANGE, bold=True)
-    t_sorted = sorted(S["tests"].items(), key=lambda kv: -kv[1])
-    max_t = max(v for _, v in t_sorted)
-    y = 108
-    for name, cnt in t_sorted:
-        bw = max(6, int(cnt / max_t * 320))
-        g.text(192, y + 16, name.replace("test_", ""), size=12, color=WHITE, anchor="end")
-        g.px_bar(206, y + 2, bw, 18, WHITE, seg=10, gap=2)
-        g.text(206 + bw + 10, y + 16, str(cnt), size=12, color=ORANGE, bold=True)
-        y += 34
-
-    g.rect(598, 82, 2, 286, fill=WHITE)
-
-    # Right: coverage per module
-    g.text(632, 86, "LINE COVERAGE PER MODULE (%)", size=13, color=ORANGE, bold=True)
-    c_sorted = sorted(S["cov"].items(), key=lambda kv: -kv[1])
-    y = 104
-    for name, pct in c_sorted:
-        bw = max(6, int(pct / 100.0 * 310))
-        col = WHITE if pct >= 90 else ORANGE if pct >= 80 else RED
-        g.text(770, y + 14, name, size=12, color=WHITE, anchor="end")
-        g.px_bar(784, y + 1, bw, 16, col, seg=10, gap=2)
-        g.text(784 + bw + 10, y + 14, f"{pct:.0f}%", size=12, color=col, bold=True)
-        y += 29
+    g = SVG(1200, 440, f"TESTS AND COVERAGE ({S['passed']}/{S['n_tests']}, {coverage(S)})")
+    g.text(40, 104, "TESTS PER FILE", color=ORANGE)
+    tests = sorted(S["tests"].items(), key=lambda kv: -kv[1])
+    for i, (name, n) in enumerate(tests):
+        y = 122 + i * 32
+        bw = int(n / max(v for _, v in tests) * 300)
+        g.text(196, y + 17, name.replace("test_", ""), anchor="end")
+        g.bar(210, y + 2, bw, 16, WHITE)
+        g.text(210 + bw + 12, y + 17, str(n), color=ORANGE)
+    g.rect(598, 90, 4, 312, WHITE)
+    g.text(632, 104, "COVERAGE PER MODULE", color=ORANGE)
+    for i, (name, pct) in enumerate(sorted(S["cov"].items(), key=lambda kv: -kv[1])):
+        y = 120 + i * 31
+        bw = int(pct / 100 * 290)
+        color = WHITE if pct >= 90 else ORANGE
+        g.text(780, y + 16, name, anchor="end")
+        g.bar(796, y + 2, bw, 14, color)
+        g.text(796 + bw + 12, y + 16, f"{pct:.0f}%", color=color)
     g.save("quality.svg")
 
 
 def latency(S: dict) -> None:
-    g = SVG(1200, 410)
-    g.px_box(16, 16, 1168, 378, border=WHITE, fill=BLACK, t=4)
-    g.text(44, 54, f"MEASURED LATENCY (PYTHON {S['py_version']}, IN-MEMORY, BEST OF 3 RUNS)", size=18, color=WHITE, bold=True)
-
-    # Left: pixel histogram
+    g = SVG(1200, 410, f"LATENCY (PYTHON {S['py_version']}, BEST OF 3)")
     samples = S["lat_samples"]
-    p50 = statistics.median(samples)
-    p99 = percentile(samples, 99)
-    hi = percentile(samples, 99.5)
-    bins = 28
-    counts = [0] * bins
-    lo = min(samples)
+    p50, p99 = statistics.median(samples), percentile(samples, 99)
+    lo, hi = min(samples), percentile(samples, 99.5)
     span = max(hi - lo, 1e-6)
+    counts = [0] * 25
     for v in samples:
         if v <= hi:
-            idx = min(bins - 1, int((v - lo) / span * bins))
-            counts[idx] += 1
-    max_c = max(counts) or 1
-    g.text(44, 86, f"SAFETYLAYER.CHECK() ({len(samples):,} CALLS, 3 RULES)", size=12, color=ORANGE, bold=True)
-    gx, gy, gw, gh = 52, 110, 510, 224
-    g.rect(gx, gy, 2, gh, fill=WHITE)
-    g.rect(gx, gy + gh, gw, 2, fill=WHITE)
-    bar_w = gw // bins
+            counts[min(24, int((v - lo) / span * 25))] += 1
+    g.text(40, 104, f"CHECK() P50 {p50:.1f}US", color=ORANGE)
+    g.text(560, 104, f"P99 {p99:.0f}US", color=ORANGE, anchor="end")
+    g.rect(52, 344, 508, 4, WHITE)
     for i, c in enumerate(counts):
-        bh = int((c / max_c) * (gh - 8))
-        bx = gx + 4 + i * bar_w
-        if bh > 0:
-            col = ORANGE if (lo + (i + 0.5) / bins * span) >= p99 else WHITE
-            g.rect(bx, gy + gh - bh, max(2, bar_w - 3), bh, fill=col)
-    # p50 / p99 markers
-    p50_x = gx + int((p50 - lo) / span * gw)
-    p99_x = gx + int((p99 - lo) / span * gw)
-    g.rect(p50_x, gy, 3, gh, fill=ORANGE)
-    g.rect(p99_x, gy, 3, gh, fill=RED)
-    g.text(gx + 6, gy + gh + 22, f"{lo:.0f} US", size=11, color=WHITE)
-    g.text(gx + gw, gy + gh + 22, f"{hi:.0f} US", size=11, color=WHITE, anchor="end")
-    g.text(p50_x, gy - 6, f"P50 {p50:.1f}", size=10, color=ORANGE, bold=True, anchor="middle")
-    g.text(p99_x, gy - 6, f"P99 {p99:.0f}", size=10, color=RED, bold=True, anchor="middle")
-
-    # Right: median cost comparison
-    g.text(632, 86, "MEDIAN COST (US, LOWER IS BETTER)", size=12, color=ORANGE, bold=True)
+        if c:
+            h = max(4, int(c / max(counts) * 216) // 4 * 4)  # snap to the pixel grid
+            over = lo + (i + 0.5) / 25 * span >= p99
+            g.rect(56 + i * 20, 344 - h, 16, h, ORANGE if over else WHITE)
+    g.text(52, 372, f"{lo:.0f}US")
+    g.text(560, 372, f"{hi:.0f}US", anchor="end")
+    g.text(632, 104, "MEDIAN, LOWER IS BETTER", color=ORANGE)
     rows = [
-        ("CHECK (3 RULES)", statistics.median(S["lat"][3]), WHITE),
-        ("CHECK (8 RULES)", statistics.median(S["lat"][8]), WHITE),
-        ("CHECK (23 RULES)", statistics.median(S["lat"][23]), ORANGE),
-        ("FULL RUNTIME.STEP", S["step_us"], RED),
+        ("CHECK, 3 RULES", statistics.median(S["lat"][3]), WHITE),
+        ("CHECK, 8 RULES", statistics.median(S["lat"][8]), WHITE),
+        ("CHECK, 23 RULES", statistics.median(S["lat"][23]), ORANGE),
+        ("FULL STEP", S["step_us"], ORANGE),
     ]
-    max_v = max(v for _, v, _ in rows)
-    y = 132
-    for label, val, col in rows:
-        bw = max(6, int(val / max_v * 330))
-        g.text(632, y + 14, label, size=12, color=WHITE, bold=True)
-        g.px_bar(632, y + 26, bw, 22, col, seg=10, gap=2)
-        g.text(632 + bw + 12, y + 42, f"{val:.1f} US" if val < 20 else f"{val:.0f} US", size=12, color=col, bold=True)
-        y += 60
+    for i, (label, val, color) in enumerate(rows):
+        y = 134 + i * 60
+        bw = int(val / max(v for _, v, _ in rows) * 390)
+        g.text(632, y + 14, label)
+        g.bar(632, y + 24, bw, 18, color)
+        g.text(632 + max(bw, 12) + 14, y + 40, f"{val:.1f}US" if val < 20 else f"{val:.0f}US", color=color)
     g.save("latency.svg")
 
 
 def owasp(S: dict) -> None:
     cnt = Counter(st for _, _, st in S["owasp"])
-    g = SVG(1200, 440)
-    g.px_box(16, 16, 1168, 408, border=WHITE, fill=BLACK, t=4)
-    g.text(44, 54, "OWASP AGENTIC TOP 10 (2026) SELF-ASSESSMENT", size=19, color=WHITE, bold=True)
-    g.text(44, 78, f"PARTIAL: {cnt['Partial']}  |  NONE: {cnt['None']}  |  N/A: {cnt['N/A']}  (PARSED FROM DOCS/REFERENCE.MD)", size=12, color=ORANGE, bold=True)
-    cmap = {"Partial": ORANGE, "None": RED, "N/A": WHITE}
-    y = 98
-    for aid, name, st in S["owasp"]:
-        col = cmap[st]
-        g.px_box(44, y, 1112, 28, border=col, fill=BLACK, t=2)
-        g.rect(46, y + 2, 12, 24, fill=col)
-        g.text(72, y + 19, aid, size=13, color=col, bold=True)
-        g.text(152, y + 19, name.upper(), size=13, color=WHITE)
-        g.text(1136, y + 19, st.upper(), size=12, color=col, bold=True, anchor="end")
-        y += 32
+    g = SVG(1200, 500, "OWASP AGENTIC TOP 10 (2026)")
+    g.text(1144, 54, f"PARTIAL {cnt['Partial']}  NONE {cnt['None']}  N/A {cnt['N/A']}", color=ORANGE, anchor="end")
+    colors = {"Partial": ORANGE, "None": WHITE, "N/A": WHITE}
+    for i, (aid, name, st) in enumerate(S["owasp"]):
+        y, color = 88 + i * 38, colors[st]
+        g.px_box(40, y, 1112, 30, border=color)
+        g.rect(44, y + 4, 12, 22, color)
+        g.text(72, y + 22, aid, color=color)
+        g.text(160, y + 22, name)
+        g.text(1136, y + 22, st, color=color, anchor="end")
     g.save("owasp.svg")
 
 
 def roadmap(S: dict) -> None:
     done = sum(r[2] for r in S["roadmap"])
     total = sum(r[2] + r[3] for r in S["roadmap"])
-    max_t = max(d + o for _, _, d, o in S["roadmap"])
-    g = SVG(1200, 340)
-    g.px_box(16, 16, 1168, 308, border=WHITE, fill=BLACK, t=4)
-    g.text(44, 54, f"ROADMAP PROGRESS ({done}/{total} MILESTONES DONE)", size=19, color=WHITE, bold=True)
-    y = 92
-    for st, name, d, o in S["roadmap"]:
+    most = max(d + o for _, _, d, o in S["roadmap"])
+    g = SVG(1200, 340, f"ROADMAP ({done}/{total} MILESTONES DONE)")
+    for i, (stage, name, d, o) in enumerate(S["roadmap"]):
+        y = 92 + i * 44
         t = d + o
-        pct = int(round(d / t * 100)) if t else 0
-        g.text(44, y + 22, f"STAGE {st}: {name[:24].upper()}", size=13, color=WHITE, bold=True)
-        bw_total = max(12, int(t / max_t * 620))
-        bw_done = int(d / max_t * 620)
-        g.rect(380, y + 4, bw_total, 26, fill=BLACK, stroke=WHITE, sw=2)
-        if bw_done > 0:
-            g.px_bar(384, y + 8, max(6, bw_done - 8), 18, ORANGE, seg=10, gap=2)
-        g.text(380 + bw_total + 16, y + 22, f"{d}/{t} ({pct}%)", size=13, color=ORANGE if d else WHITE, bold=True)
-        y += 44
+        g.text(40, y + 22, f"STAGE {stage}: {name[:24]}")
+        # one block per milestone: filled = done, outlined = open
+        cell = 500 // most
+        for k in range(t):
+            g.px_box(480 + k * cell, y + 4, cell - 4, 24, border=ORANGE if k < d else WHITE,
+                     fill=ORANGE if k < d else BLACK)
+        g.text(1144, y + 22, f"{d}/{t}", color=ORANGE if d else WHITE, anchor="end")
     g.save("roadmap.svg")
 
 
 def limits(S: dict) -> None:
-    order = [("Medium", RED), ("Low-Medium", ORANGE), ("Low", WHITE), ("Fixed", ORANGE), ("n/a", WHITE)]
+    order = [("Medium", ORANGE), ("Low-Medium", WHITE), ("Low", WHITE), ("Fixed", ORANGE), ("n/a", WHITE)]
     rows = [(k, S["limits"][k], c) for k, c in order if S["limits"].get(k, 0)]
-    total = sum(v for _, v, _ in rows)
-    max_v = max(v for _, v, _ in rows)
-    g = SVG(1200, 300)
-    g.px_box(16, 16, 1168, 268, border=WHITE, fill=BLACK, t=4)
-    g.text(44, 54, f"DOCUMENTED LIMITATIONS BY SEVERITY (TOTAL {total})", size=19, color=WHITE, bold=True)
-    y = 88
-    for label, val, col in rows:
-        bw = max(12, int(val / max_v * 760))
-        g.text(220, y + 18, label.upper(), size=14, color=WHITE, bold=True, anchor="end")
-        g.px_bar(240, y + 4, bw, 22, col, seg=14, gap=3)
-        g.text(240 + bw + 14, y + 20, str(val), size=14, color=col, bold=True)
-        y += 38
+    g = SVG(1200, 310, f"KNOWN LIMITATIONS (TOTAL {sum(v for _, v, _ in rows)})")
+    for i, (label, val, color) in enumerate(rows):
+        y = 90 + i * 38
+        bw = int(val / max(v for _, v, _ in rows) * 780)
+        g.text(220, y + 20, label, anchor="end")
+        g.bar(244, y + 4, bw, 20, color)
+        g.text(244 + max(bw, 12) + 16, y + 20, str(val), color=color)
     g.save("limitations.svg")
 
 
