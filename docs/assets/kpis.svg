@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="210" viewBox="0 0 1200 210" shape-rendering="crispEdges">
+<rect x="0" y="0" width="1200" height="210" fill="#000000"/>
+<rect x="28" y="29" width="180" height="152" fill="#FF6B00"/>
+<rect x="28" y="26" width="174" height="152" fill="#FFFFFF"/>
+<rect x="25" y="29" width="180" height="146" fill="#FFFFFF"/>
+<rect x="28" y="29" width="174" height="146" fill="#000000"/>
+<rect x="28" y="29" width="174" height="8" fill="#FFFFFF"/>
+<text x="115" y="96" font-family="'Courier New', Courier, monospace" font-size="24" font-weight="700" fill="#FFFFFF" text-anchor="middle">1,577</text>
+<text x="115" y="130" font-family="'Courier New', Courier, monospace" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">NON-BLANK LOC</text>
+<text x="115" y="152" font-family="'Courier New', Courier, monospace" font-size="10" font-weight="400" fill="#FF6B00" text-anchor="middle">9 MODULES</text>
+<rect x="222" y="29" width="180" height="152" fill="#FF6B00"/>
+<rect x="222" y="26" width="174" height="152" fill="#FF6B00"/>
+<rect x="219" y="29" width="180" height="146" fill="#FF6B00"/>
+<rect x="222" y="29" width="174" height="146" fill="#000000"/>
+<rect x="222" y="29" width="174" height="8" fill="#FF6B00"/>
+<text x="309" y="96" font-family="'Courier New', Courier, monospace" font-size="24" font-weight="700" fill="#FF6B00" text-anchor="middle">188/188</text>
+<text x="309" y="130" font-family="'Courier New', Courier, monospace" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">TESTS PASSING</text>
+<text x="309" y="152" font-family="'Courier New', Courier, monospace" font-size="10" font-weight="400" fill="#FF6B00" text-anchor="middle">3.56S</text>
+<rect x="416" y="29" width="180" height="152" fill="#FF6B00"/>
+<rect x="416" y="26" width="174" height="152" fill="#FFFFFF"/>
+<rect x="413" y="29" width="180" height="146" fill="#FFFFFF"/>
+<rect x="416" y="29" width="174" height="146" fill="#000000"/>
+<rect x="416" y="29" width="174" height="8" fill="#FFFFFF"/>
+<text x="503" y="96" font-family="'Courier New', Courier, monospace" font-size="24" font-weight="700" fill="#FFFFFF" text-anchor="middle">87.3%</text>
+<text x="503" y="130" font-family="'Courier New', Courier, monospace" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">LINE COVERAGE</text>
+<text x="503" y="152" font-family="'Courier New', Courier, monospace" font-size="10" font-weight="400" fill="#FF6B00" text-anchor="middle">PYTEST-COV</text>
+<rect x="610" y="29" width="180" height="152" fill="#FF6B00"/>
+<rect x="610" y="26" width="174" height="152" fill="#FF6B00"/>
+<rect x="607" y="29" width="180" height="146" fill="#FF6B00"/>
+<rect x="610" y="29" width="174" height="146" fill="#000000"/>
+<rect x="610" y="29" width="174" height="8" fill="#FF6B00"/>
+<text x="697" y="96" font-family="'Courier New', Courier, monospace" font-size="24" font-weight="700" fill="#FF6B00" text-anchor="middle">15.2 US</text>
+<text x="697" y="130" font-family="'Courier New', Courier, monospace" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">CHECK P50</text>
+<text x="697" y="152" font-family="'Courier New', Courier, monospace" font-size="10" font-weight="400" fill="#FF6B00" text-anchor="middle">P99 97 US</text>
+<rect x="804" y="29" width="180" height="152" fill="#FF6B00"/>
+<rect x="804" y="26" width="174" height="152" fill="#FFFFFF"/>
+<rect x="801" y="29" width="180" height="146" fill="#FFFFFF"/>
+<rect x="804" y="29" width="174" height="146" fill="#000000"/>
+<rect x="804" y="29" width="174" height="8" fill="#FFFFFF"/>
+<text x="891" y="96" font-family="'Courier New', Courier, monospace" font-size="24" font-weight="700" fill="#FFFFFF" text-anchor="middle">215 US</text>
+<text x="891" y="130" font-family="'Courier New', Courier, monospace" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">FULL STEP</text>
+<text x="891" y="152" font-family="'Courier New', Courier, monospace" font-size="10" font-weight="400" fill="#FF6B00" text-anchor="middle">CHECK+ACT+LOG</text>
+<rect x="998" y="29" width="180" height="152" fill="#FF1E26"/>
+<rect x="998" y="26" width="174" height="152" fill="#FF1E26"/>
+<rect x="995" y="29" width="180" height="146" fill="#FF1E26"/>
+<rect x="998" y="29" width="174" height="146" fill="#000000"/>
+<rect x="998" y="29" width="174" height="8" fill="#FF1E26"/>
+<text x="1085" y="96" font-family="'Courier New', Courier, monospace" font-size="24" font-weight="700" fill="#FF1E26" text-anchor="middle">12/38</text>
+<text x="1085" y="130" font-family="'Courier New', Courier, monospace" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">ROADMAP DONE</text>
+<text x="1085" y="152" font-family="'Courier New', Courier, monospace" font-size="10" font-weight="400" fill="#FF6B00" text-anchor="middle">STAGES A-E</text>
+</svg>

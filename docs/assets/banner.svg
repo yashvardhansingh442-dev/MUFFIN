@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="260" viewBox="0 0 1200 260" shape-rendering="crispEdges">
+<rect x="0" y="0" width="1200" height="260" fill="#000000"/>
+<rect x="20" y="20" width="1168" height="228" fill="#FF6B00"/>
+<rect x="20" y="16" width="1160" height="228" fill="#FFFFFF"/>
+<rect x="16" y="20" width="1168" height="220" fill="#FFFFFF"/>
+<rect x="20" y="20" width="1160" height="220" fill="#000000"/>
+<rect x="76" y="46" width="6" height="6" fill="#FF1E26"/>
+<rect x="70" y="52" width="6" height="6" fill="#FF1E26"/>
+<rect x="76" y="52" width="6" height="6" fill="#FF1E26"/>
+<rect x="82" y="52" width="6" height="6" fill="#FF1E26"/>
+<rect x="64" y="58" width="6" height="6" fill="#FF6B00"/>
+<rect x="70" y="58" width="6" height="6" fill="#FF6B00"/>
+<rect x="76" y="58" width="6" height="6" fill="#FF6B00"/>
+<rect x="82" y="58" width="6" height="6" fill="#FF6B00"/>
+<rect x="88" y="58" width="6" height="6" fill="#FF6B00"/>
+<rect x="58" y="64" width="6" height="6" fill="#FF6B00"/>
+<rect x="64" y="64" width="6" height="6" fill="#FFFFFF"/>
+<rect x="70" y="64" width="6" height="6" fill="#FFFFFF"/>
+<rect x="76" y="64" width="6" height="6" fill="#FFFFFF"/>
+<rect x="82" y="64" width="6" height="6" fill="#FF6B00"/>
+<rect x="88" y="64" width="6" height="6" fill="#FFFFFF"/>
+<rect x="94" y="64" width="6" height="6" fill="#FF6B00"/>
+<rect x="52" y="70" width="6" height="6" fill="#FF6B00"/>
+<rect x="58" y="70" width="6" height="6" fill="#FF6B00"/>
+<rect x="64" y="70" width="6" height="6" fill="#FF6B00"/>
+<rect x="70" y="70" width="6" height="6" fill="#FF6B00"/>
+<rect x="76" y="70" width="6" height="6" fill="#FF6B00"/>
+<rect x="82" y="70" width="6" height="6" fill="#FF6B00"/>
+<rect x="88" y="70" width="6" height="6" fill="#FF6B00"/>
+<rect x="94" y="70" width="6" height="6" fill="#FF6B00"/>
+<rect x="100" y="70" width="6" height="6" fill="#FF6B00"/>
+<rect x="58" y="76" width="6" height="6" fill="#FFFFFF"/>
+<rect x="64" y="76" width="6" height="6" fill="#FFFFFF"/>
+<rect x="70" y="76" width="6" height="6" fill="#FFFFFF"/>
+<rect x="76" y="76" width="6" height="6" fill="#FFFFFF"/>
+<rect x="82" y="76" width="6" height="6" fill="#FFFFFF"/>
+<rect x="88" y="76" width="6" height="6" fill="#FFFFFF"/>
+<rect x="94" y="76" width="6" height="6" fill="#FFFFFF"/>
+<rect x="58" y="82" width="6" height="6" fill="#FFFFFF"/>
+<rect x="70" y="82" width="6" height="6" fill="#FFFFFF"/>
+<rect x="82" y="82" width="6" height="6" fill="#FFFFFF"/>
+<rect x="94" y="82" width="6" height="6" fill="#FFFFFF"/>
+<rect x="64" y="88" width="6" height="6" fill="#FFFFFF"/>
+<rect x="70" y="88" width="6" height="6" fill="#FFFFFF"/>
+<rect x="76" y="88" width="6" height="6" fill="#FFFFFF"/>
+<rect x="82" y="88" width="6" height="6" fill="#FFFFFF"/>
+<rect x="88" y="88" width="6" height="6" fill="#FFFFFF"/>
+<rect x="64" y="94" width="6" height="6" fill="#FFFFFF"/>
+<rect x="76" y="94" width="6" height="6" fill="#FFFFFF"/>
+<rect x="88" y="94" width="6" height="6" fill="#FFFFFF"/>
+<text x="124" y="82" font-family="'Courier New', Courier, monospace" font-size="44" font-weight="700" fill="#FFFFFF" text-anchor="start">MUFFIN</text>
+<text x="312" y="82" font-family="'Courier New', Courier, monospace" font-size="18" font-weight="700" fill="#FF6B00" text-anchor="start">v0.1</text>
+<text x="124" y="112" font-family="'Courier New', Courier, monospace" font-size="14" font-weight="400" fill="#FFFFFF" text-anchor="start">SAFETY-AND-MEMORY RUNTIME FOR AI AGENTS (PYTHON / 0 DEPS)</text>
+<rect x="55" y="140" width="184" height="46" fill="#FFFFFF"/>
+<rect x="52" y="143" width="190" height="40" fill="#FFFFFF"/>
+<rect x="55" y="143" width="184" height="40" fill="#000000"/>
+<text x="147" y="169" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">AGENT.DECIDE()</text>
+<rect x="285" y="140" width="114" height="46" fill="#FF6B00"/>
+<rect x="282" y="143" width="120" height="40" fill="#FF6B00"/>
+<rect x="285" y="143" width="114" height="40" fill="#000000"/>
+<text x="342" y="169" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FF6B00" text-anchor="middle">ACTION</text>
+<rect x="445" y="140" width="224" height="46" fill="#FF1E26"/>
+<rect x="442" y="143" width="230" height="40" fill="#FF1E26"/>
+<rect x="445" y="143" width="224" height="40" fill="#000000"/>
+<text x="557" y="169" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FF1E26" text-anchor="middle">SAFETYLAYER.CHECK()</text>
+<rect x="715" y="140" width="164" height="46" fill="#FFFFFF"/>
+<rect x="712" y="143" width="170" height="40" fill="#FFFFFF"/>
+<rect x="715" y="143" width="164" height="40" fill="#000000"/>
+<text x="797" y="169" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">AGENT.ACT()</text>
+<rect x="925" y="140" width="220" height="46" fill="#FF6B00"/>
+<rect x="922" y="143" width="226" height="40" fill="#FF6B00"/>
+<rect x="925" y="143" width="220" height="40" fill="#000000"/>
+<text x="1035" y="169" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FF6B00" text-anchor="middle">MEMORY + TRACE</text>
+<rect x="244" y="162" width="30" height="3" fill="#FFFFFF"/>
+<rect x="274" y="157" width="3" height="12" fill="#FFFFFF"/>
+<rect x="277" y="160" width="3" height="6" fill="#FFFFFF"/>
+<rect x="404" y="162" width="30" height="3" fill="#FF6B00"/>
+<rect x="434" y="157" width="3" height="12" fill="#FF6B00"/>
+<rect x="437" y="160" width="3" height="6" fill="#FF6B00"/>
+<rect x="674" y="162" width="30" height="3" fill="#FFFFFF"/>
+<rect x="704" y="157" width="3" height="12" fill="#FFFFFF"/>
+<rect x="707" y="160" width="3" height="6" fill="#FFFFFF"/>
+<rect x="884" y="162" width="30" height="3" fill="#FF6B00"/>
+<rect x="914" y="157" width="3" height="12" fill="#FF6B00"/>
+<rect x="917" y="160" width="3" height="6" fill="#FF6B00"/>
+<rect x="52" y="200" width="1096" height="2" fill="#FFFFFF"/>
+<text x="600" y="226" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">LOC 1,577  |  TESTS 188/188  |  COV 87.3%  |  CHECK P50 15.2 US  |  STEP 215 US  |  PY 3.13.3</text>
+</svg>

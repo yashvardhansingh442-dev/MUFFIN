@@ -1,5 +1,5 @@
 <div align="center">
-<img src="assets/banner.png" alt="MUFFIN.AI: a safety-and-memory runtime for AI agents. 0 runtime dependencies, 184 tests, 87% coverage, about 9 microseconds per safety check" width="100%">
+<img src="assets/banner.svg" alt="MUFFIN.AI: a safety-and-memory runtime for AI agents. 0 runtime dependencies, 184 tests, 87% coverage, about 9 microseconds per safety check" width="100%">
 
 [![CI](https://github.com/yashvardhansingh442-dev/MUFFIN/actions/workflows/ci.yml/badge.svg)](https://github.com/yashvardhansingh442-dev/MUFFIN/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
@@ -97,7 +97,7 @@ The second email does not execute. The trace records the block, the reason, and 
 
 ### One step in the runtime
 
-<img src="assets/flow.png" alt="Flow of one step: the AI agent proposes an action, MUFFIN runs eight ordered safety checks; if all pass the action is executed then recorded in memory and trace, and if any fails it is blocked and the reason is recorded" width="100%">
+<img src="assets/flow.svg" alt="Flow of one step: the AI agent proposes an action, MUFFIN runs eight ordered safety checks; if all pass the action is executed then recorded in memory and trace, and if any fails it is blocked and the reason is recorded" width="100%">
 
 ### Terms
 
@@ -118,14 +118,14 @@ The second email does not execute. The trace records the block, the reason, and 
 ### Modules
 | Image | Description |
 |---|---|
-| <img src="assets/kpis.png" alt="Key numbers" width="100%"> | Snapshot from 29 Oct 2026 (Python 3.12). Run `python scripts/make_readme_assets.py` to regenerate all images in `docs/assets/`. |
+| <img src="assets/kpis.svg" alt="Key numbers" width="100%"> | Snapshot from 29 Oct 2026 (Python 3.12). Run `python scripts/make_readme_assets.py` to regenerate all images in `docs/assets/`. |
 
-<img src="assets/code_map.png" alt="Non-blank lines per module" width="100%">
-<img src="assets/quality.png" alt="Tests per file and line coverage per module" width="100%">
-<img src="assets/latency.png" alt="Safety check latency histogram and step cost comparison" width="100%">
-<img src="assets/owasp.png" alt="OWASP agentic risks ASI01 to ASI10 coverage" width="100%">
-<img src="assets/limitations.png" alt="Documented limitations by severity" width="100%">
-<img src="assets/roadmap.png" alt="Roadmap progress across stages A to E" width="100%">
+<img src="assets/code_map.svg" alt="Non-blank lines per module" width="100%">
+<img src="assets/quality.svg" alt="Tests per file and line coverage per module" width="100%">
+<img src="assets/latency.svg" alt="Safety check latency histogram and step cost comparison" width="100%">
+<img src="assets/owasp.svg" alt="OWASP agentic risks ASI01 to ASI10 coverage" width="100%">
+<img src="assets/limitations.svg" alt="Documented limitations by severity" width="100%">
+<img src="assets/roadmap.svg" alt="Roadmap progress across stages A to E" width="100%">
 
 Uncovered lines in `runtime.py` are rare failure paths. Tests for `providers.py` use a stand-in SDK, not the live API. Timings are order-of-magnitude values from one machine. See [section 7.3](#73-coverage-against-the-owasp-agentic-top-10), [section 14](#14-testing), [section 15](#15-known-limitations-v01), and [section 16](#16-roadmap).
 

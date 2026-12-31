@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" shape-rendering="crispEdges">
+<rect x="0" y="0" width="1200" height="340" fill="#000000"/>
+<rect x="20" y="16" width="1160" height="308" fill="#FFFFFF"/>
+<rect x="16" y="20" width="1168" height="300" fill="#FFFFFF"/>
+<rect x="20" y="20" width="1160" height="300" fill="#000000"/>
+<text x="44" y="54" font-family="'Courier New', Courier, monospace" font-size="19" font-weight="700" fill="#FFFFFF" text-anchor="start">ROADMAP PROGRESS (12/38 MILESTONES DONE)</text>
+<text x="44" y="114" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="start">STAGE A: CORE RUNTIME RELIABILITY</text>
+<rect x="380" y="96" width="620" height="26" fill="#000000" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="384" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="396" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="408" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="420" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="432" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="444" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="456" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="468" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="480" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="492" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="504" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="516" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="528" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="540" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="552" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="564" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="576" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="588" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="600" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="612" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="624" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="636" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="648" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="660" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="672" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="684" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="696" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="708" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="720" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="732" y="100" width="10" height="18" fill="#FF6B00"/>
+<rect x="744" y="100" width="4" height="18" fill="#FF6B00"/>
+<text x="1016" y="114" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FF6B00" text-anchor="start">12/20 (60%)</text>
+<text x="44" y="158" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="start">STAGE B: VALIDATE THE PROBLEM</text>
+<rect x="380" y="140" width="93" height="26" fill="#000000" stroke="#FFFFFF" stroke-width="2"/>
+<text x="489" y="158" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="start">0/3 (0%)</text>
+<text x="44" y="202" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="start">STAGE C: FIRST VERTICAL SLICE</text>
+<rect x="380" y="184" width="155" height="26" fill="#000000" stroke="#FFFFFF" stroke-width="2"/>
+<text x="551" y="202" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="start">0/5 (0%)</text>
+<text x="44" y="246" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="start">STAGE D: EXPAND AFTER VALIDATION</text>
+<rect x="380" y="228" width="186" height="26" fill="#000000" stroke="#FFFFFF" stroke-width="2"/>
+<text x="582" y="246" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="start">0/6 (0%)</text>
+<text x="44" y="290" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="start">STAGE E: LONG-TERM PLATFORM</text>
+<rect x="380" y="272" width="124" height="26" fill="#000000" stroke="#FFFFFF" stroke-width="2"/>
+<text x="520" y="290" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="start">0/4 (0%)</text>
+</svg>

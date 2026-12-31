@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="440" viewBox="0 0 1200 440" shape-rendering="crispEdges">
+<rect x="0" y="0" width="1200" height="440" fill="#000000"/>
+<rect x="20" y="16" width="1160" height="408" fill="#FFFFFF"/>
+<rect x="16" y="20" width="1168" height="400" fill="#FFFFFF"/>
+<rect x="20" y="20" width="1160" height="400" fill="#000000"/>
+<text x="44" y="54" font-family="'Courier New', Courier, monospace" font-size="19" font-weight="700" fill="#FFFFFF" text-anchor="start">OWASP AGENTIC TOP 10 (2026) SELF-ASSESSMENT</text>
+<text x="44" y="78" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FF6B00" text-anchor="start">PARTIAL: 4  |  NONE: 5  |  N/A: 1  (PARSED FROM DOCS/REFERENCE.MD)</text>
+<rect x="46" y="98" width="1108" height="28" fill="#FF6B00"/>
+<rect x="44" y="100" width="1112" height="24" fill="#FF6B00"/>
+<rect x="46" y="100" width="1108" height="24" fill="#000000"/>
+<rect x="46" y="100" width="12" height="24" fill="#FF6B00"/>
+<text x="72" y="117" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FF6B00" text-anchor="start">ASI01</text>
+<text x="152" y="117" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="start">GOAL HIJACK</text>
+<text x="1136" y="117" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FF6B00" text-anchor="end">PARTIAL</text>
+<rect x="46" y="130" width="1108" height="28" fill="#FF6B00"/>
+<rect x="44" y="132" width="1112" height="24" fill="#FF6B00"/>
+<rect x="46" y="132" width="1108" height="24" fill="#000000"/>
+<rect x="46" y="132" width="12" height="24" fill="#FF6B00"/>
+<text x="72" y="149" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FF6B00" text-anchor="start">ASI02</text>
+<text x="152" y="149" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="start">TOOL MISUSE</text>
+<text x="1136" y="149" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FF6B00" text-anchor="end">PARTIAL</text>
+<rect x="46" y="162" width="1108" height="28" fill="#FF1E26"/>
+<rect x="44" y="164" width="1112" height="24" fill="#FF1E26"/>
+<rect x="46" y="164" width="1108" height="24" fill="#000000"/>
+<rect x="46" y="164" width="12" height="24" fill="#FF1E26"/>
+<text x="72" y="181" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FF1E26" text-anchor="start">ASI03</text>
+<text x="152" y="181" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="start">IDENTITY &amp; PRIVILEGE</text>
+<text x="1136" y="181" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FF1E26" text-anchor="end">NONE</text>
+<rect x="46" y="194" width="1108" height="28" fill="#FF1E26"/>
+<rect x="44" y="196" width="1112" height="24" fill="#FF1E26"/>
+<rect x="46" y="196" width="1108" height="24" fill="#000000"/>
+<rect x="46" y="196" width="12" height="24" fill="#FF1E26"/>
+<text x="72" y="213" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FF1E26" text-anchor="start">ASI04</text>
+<text x="152" y="213" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="start">SUPPLY CHAIN</text>
+<text x="1136" y="213" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FF1E26" text-anchor="end">NONE</text>
+<rect x="46" y="226" width="1108" height="28" fill="#FF1E26"/>
+<rect x="44" y="228" width="1112" height="24" fill="#FF1E26"/>
+<rect x="46" y="228" width="1108" height="24" fill="#000000"/>
+<rect x="46" y="228" width="12" height="24" fill="#FF1E26"/>
+<text x="72" y="245" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FF1E26" text-anchor="start">ASI05</text>
+<text x="152" y="245" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="start">CODE EXECUTION</text>
+<text x="1136" y="245" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FF1E26" text-anchor="end">NONE</text>
+<rect x="46" y="258" width="1108" height="28" fill="#FF1E26"/>
+<rect x="44" y="260" width="1112" height="24" fill="#FF1E26"/>
+<rect x="46" y="260" width="1108" height="24" fill="#000000"/>
+<rect x="46" y="260" width="12" height="24" fill="#FF1E26"/>
+<text x="72" y="277" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FF1E26" text-anchor="start">ASI06</text>
+<text x="152" y="277" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="start">MEMORY POISONING</text>
+<text x="1136" y="277" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FF1E26" text-anchor="end">NONE</text>
+<rect x="46" y="290" width="1108" height="28" fill="#FFFFFF"/>
+<rect x="44" y="292" width="1112" height="24" fill="#FFFFFF"/>
+<rect x="46" y="292" width="1108" height="24" fill="#000000"/>
+<rect x="46" y="292" width="12" height="24" fill="#FFFFFF"/>
+<text x="72" y="309" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="start">ASI07</text>
+<text x="152" y="309" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="start">INTER-AGENT COMMS</text>
+<text x="1136" y="309" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="end">N/A</text>
+<rect x="46" y="322" width="1108" height="28" fill="#FF6B00"/>
+<rect x="44" y="324" width="1112" height="24" fill="#FF6B00"/>
+<rect x="46" y="324" width="1108" height="24" fill="#000000"/>
+<rect x="46" y="324" width="12" height="24" fill="#FF6B00"/>
+<text x="72" y="341" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FF6B00" text-anchor="start">ASI08</text>
+<text x="152" y="341" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="start">CASCADING FAILURES</text>
+<text x="1136" y="341" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FF6B00" text-anchor="end">PARTIAL</text>
+<rect x="46" y="354" width="1108" height="28" fill="#FF1E26"/>
+<rect x="44" y="356" width="1112" height="24" fill="#FF1E26"/>
+<rect x="46" y="356" width="1108" height="24" fill="#000000"/>
+<rect x="46" y="356" width="12" height="24" fill="#FF1E26"/>
+<text x="72" y="373" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FF1E26" text-anchor="start">ASI09</text>
+<text x="152" y="373" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="start">HUMAN-AGENT TRUST</text>
+<text x="1136" y="373" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FF1E26" text-anchor="end">NONE</text>
+<rect x="46" y="386" width="1108" height="28" fill="#FF6B00"/>
+<rect x="44" y="388" width="1112" height="24" fill="#FF6B00"/>
+<rect x="46" y="388" width="1108" height="24" fill="#000000"/>
+<rect x="46" y="388" width="12" height="24" fill="#FF6B00"/>
+<text x="72" y="405" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FF6B00" text-anchor="start">ASI10</text>
+<text x="152" y="405" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="400" fill="#FFFFFF" text-anchor="start">ROGUE AGENTS</text>
+<text x="1136" y="405" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FF6B00" text-anchor="end">PARTIAL</text>
+</svg>

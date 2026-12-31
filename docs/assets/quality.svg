@@ -1,0 +1,378 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="410" viewBox="0 0 1200 410" shape-rendering="crispEdges">
+<rect x="0" y="0" width="1200" height="410" fill="#000000"/>
+<rect x="20" y="16" width="1160" height="378" fill="#FFFFFF"/>
+<rect x="16" y="20" width="1168" height="370" fill="#FFFFFF"/>
+<rect x="20" y="20" width="1160" height="370" fill="#000000"/>
+<text x="44" y="54" font-family="'Courier New', Courier, monospace" font-size="19" font-weight="700" fill="#FFFFFF" text-anchor="start">TESTS &amp; COVERAGE (188/188 PASSING, 87.3% TOTAL)</text>
+<text x="44" y="86" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FF6B00" text-anchor="start">TEST CASES PER FILE</text>
+<text x="192" y="124" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="end">runtime</text>
+<rect x="206" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="218" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="230" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="242" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="254" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="266" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="278" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="290" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="302" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="314" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="326" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="338" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="350" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="362" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="374" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="386" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="398" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="410" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="422" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="434" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="446" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="458" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="470" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="482" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="494" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="506" y="110" width="10" height="18" fill="#FFFFFF"/>
+<rect x="518" y="110" width="8" height="18" fill="#FFFFFF"/>
+<text x="536" y="124" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FF6B00" text-anchor="start">44</text>
+<text x="192" y="158" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="end">safety</text>
+<rect x="206" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="218" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="230" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="242" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="254" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="266" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="278" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="290" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="302" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="314" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="326" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="338" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="350" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="362" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="374" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="386" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="398" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="410" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="422" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="434" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="446" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="458" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="470" y="144" width="10" height="18" fill="#FFFFFF"/>
+<rect x="482" y="144" width="7" height="18" fill="#FFFFFF"/>
+<text x="499" y="158" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FF6B00" text-anchor="start">39</text>
+<text x="192" y="192" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="end">llm_agent</text>
+<rect x="206" y="178" width="10" height="18" fill="#FFFFFF"/>
+<rect x="218" y="178" width="10" height="18" fill="#FFFFFF"/>
+<rect x="230" y="178" width="10" height="18" fill="#FFFFFF"/>
+<rect x="242" y="178" width="10" height="18" fill="#FFFFFF"/>
+<rect x="254" y="178" width="10" height="18" fill="#FFFFFF"/>
+<rect x="266" y="178" width="10" height="18" fill="#FFFFFF"/>
+<rect x="278" y="178" width="10" height="18" fill="#FFFFFF"/>
+<rect x="290" y="178" width="10" height="18" fill="#FFFFFF"/>
+<rect x="302" y="178" width="10" height="18" fill="#FFFFFF"/>
+<rect x="314" y="178" width="10" height="18" fill="#FFFFFF"/>
+<rect x="326" y="178" width="10" height="18" fill="#FFFFFF"/>
+<rect x="338" y="178" width="10" height="18" fill="#FFFFFF"/>
+<rect x="350" y="178" width="10" height="18" fill="#FFFFFF"/>
+<rect x="362" y="178" width="10" height="18" fill="#FFFFFF"/>
+<rect x="374" y="178" width="10" height="18" fill="#FFFFFF"/>
+<rect x="386" y="178" width="10" height="18" fill="#FFFFFF"/>
+<rect x="398" y="178" width="10" height="18" fill="#FFFFFF"/>
+<rect x="410" y="178" width="6" height="18" fill="#FFFFFF"/>
+<text x="426" y="192" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FF6B00" text-anchor="start">29</text>
+<text x="192" y="226" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="end">param_rules</text>
+<rect x="206" y="212" width="10" height="18" fill="#FFFFFF"/>
+<rect x="218" y="212" width="10" height="18" fill="#FFFFFF"/>
+<rect x="230" y="212" width="10" height="18" fill="#FFFFFF"/>
+<rect x="242" y="212" width="10" height="18" fill="#FFFFFF"/>
+<rect x="254" y="212" width="10" height="18" fill="#FFFFFF"/>
+<rect x="266" y="212" width="10" height="18" fill="#FFFFFF"/>
+<rect x="278" y="212" width="10" height="18" fill="#FFFFFF"/>
+<rect x="290" y="212" width="10" height="18" fill="#FFFFFF"/>
+<rect x="302" y="212" width="10" height="18" fill="#FFFFFF"/>
+<rect x="314" y="212" width="10" height="18" fill="#FFFFFF"/>
+<rect x="326" y="212" width="10" height="18" fill="#FFFFFF"/>
+<rect x="338" y="212" width="10" height="18" fill="#FFFFFF"/>
+<rect x="350" y="212" width="10" height="18" fill="#FFFFFF"/>
+<rect x="362" y="212" width="10" height="18" fill="#FFFFFF"/>
+<rect x="374" y="212" width="6" height="18" fill="#FFFFFF"/>
+<text x="390" y="226" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FF6B00" text-anchor="start">24</text>
+<text x="192" y="260" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="end">memory</text>
+<rect x="206" y="246" width="10" height="18" fill="#FFFFFF"/>
+<rect x="218" y="246" width="10" height="18" fill="#FFFFFF"/>
+<rect x="230" y="246" width="10" height="18" fill="#FFFFFF"/>
+<rect x="242" y="246" width="10" height="18" fill="#FFFFFF"/>
+<rect x="254" y="246" width="10" height="18" fill="#FFFFFF"/>
+<rect x="266" y="246" width="10" height="18" fill="#FFFFFF"/>
+<rect x="278" y="246" width="10" height="18" fill="#FFFFFF"/>
+<rect x="290" y="246" width="10" height="18" fill="#FFFFFF"/>
+<rect x="302" y="246" width="10" height="18" fill="#FFFFFF"/>
+<rect x="314" y="246" width="10" height="18" fill="#FFFFFF"/>
+<rect x="326" y="246" width="10" height="18" fill="#FFFFFF"/>
+<rect x="338" y="246" width="10" height="18" fill="#FFFFFF"/>
+<rect x="350" y="246" width="1" height="18" fill="#FFFFFF"/>
+<text x="361" y="260" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FF6B00" text-anchor="start">20</text>
+<text x="192" y="294" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="end">trace</text>
+<rect x="206" y="280" width="10" height="18" fill="#FFFFFF"/>
+<rect x="218" y="280" width="10" height="18" fill="#FFFFFF"/>
+<rect x="230" y="280" width="10" height="18" fill="#FFFFFF"/>
+<rect x="242" y="280" width="10" height="18" fill="#FFFFFF"/>
+<rect x="254" y="280" width="10" height="18" fill="#FFFFFF"/>
+<rect x="266" y="280" width="10" height="18" fill="#FFFFFF"/>
+<rect x="278" y="280" width="10" height="18" fill="#FFFFFF"/>
+<rect x="290" y="280" width="10" height="18" fill="#FFFFFF"/>
+<rect x="302" y="280" width="10" height="18" fill="#FFFFFF"/>
+<rect x="314" y="280" width="10" height="18" fill="#FFFFFF"/>
+<rect x="326" y="280" width="10" height="18" fill="#FFFFFF"/>
+<text x="346" y="294" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FF6B00" text-anchor="start">18</text>
+<text x="192" y="328" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="end">provider</text>
+<rect x="206" y="314" width="10" height="18" fill="#FFFFFF"/>
+<rect x="218" y="314" width="10" height="18" fill="#FFFFFF"/>
+<rect x="230" y="314" width="10" height="18" fill="#FFFFFF"/>
+<rect x="242" y="314" width="10" height="18" fill="#FFFFFF"/>
+<rect x="254" y="314" width="10" height="18" fill="#FFFFFF"/>
+<rect x="266" y="314" width="10" height="18" fill="#FFFFFF"/>
+<rect x="278" y="314" width="10" height="18" fill="#FFFFFF"/>
+<rect x="290" y="314" width="10" height="18" fill="#FFFFFF"/>
+<rect x="302" y="314" width="5" height="18" fill="#FFFFFF"/>
+<text x="317" y="328" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FF6B00" text-anchor="start">14</text>
+<rect x="598" y="82" width="2" height="286" fill="#FFFFFF"/>
+<text x="632" y="86" font-family="'Courier New', Courier, monospace" font-size="13" font-weight="700" fill="#FF6B00" text-anchor="start">LINE COVERAGE PER MODULE (%)</text>
+<text x="770" y="118" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="end">__init__</text>
+<rect x="784" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="796" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="808" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="820" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="832" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="844" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="856" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="868" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="880" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="892" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="904" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="916" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="928" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="940" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="952" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="964" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="976" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="988" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1000" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1012" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1024" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1036" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1048" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1060" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1072" y="105" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1084" y="105" width="10" height="16" fill="#FFFFFF"/>
+<text x="1104" y="118" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="start">100%</text>
+<text x="770" y="147" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="end">trace</text>
+<rect x="784" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="796" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="808" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="820" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="832" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="844" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="856" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="868" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="880" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="892" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="904" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="916" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="928" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="940" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="952" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="964" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="976" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="988" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1000" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1012" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1024" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1036" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1048" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1060" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1072" y="134" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1084" y="134" width="10" height="16" fill="#FFFFFF"/>
+<text x="1104" y="147" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="start">100%</text>
+<text x="770" y="176" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="end">rules</text>
+<rect x="784" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="796" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="808" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="820" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="832" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="844" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="856" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="868" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="880" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="892" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="904" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="916" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="928" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="940" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="952" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="964" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="976" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="988" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1000" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1012" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1024" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1036" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1048" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1060" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1072" y="163" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1084" y="163" width="4" height="16" fill="#FFFFFF"/>
+<text x="1098" y="176" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="start">98%</text>
+<text x="770" y="205" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="end">providers</text>
+<rect x="784" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="796" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="808" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="820" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="832" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="844" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="856" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="868" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="880" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="892" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="904" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="916" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="928" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="940" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="952" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="964" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="976" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="988" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1000" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1012" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1024" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1036" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1048" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1060" y="192" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1072" y="192" width="9" height="16" fill="#FFFFFF"/>
+<text x="1091" y="205" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="start">96%</text>
+<text x="770" y="234" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="end">memory</text>
+<rect x="784" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="796" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="808" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="820" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="832" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="844" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="856" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="868" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="880" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="892" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="904" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="916" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="928" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="940" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="952" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="964" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="976" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="988" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1000" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1012" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1024" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1036" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1048" y="221" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1060" y="221" width="10" height="16" fill="#FFFFFF"/>
+<text x="1081" y="234" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="start">93%</text>
+<text x="770" y="263" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="end">agent</text>
+<rect x="784" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="796" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="808" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="820" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="832" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="844" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="856" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="868" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="880" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="892" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="904" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="916" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="928" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="940" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="952" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="964" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="976" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="988" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1000" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1012" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1024" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1036" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1048" y="250" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1060" y="250" width="8" height="16" fill="#FFFFFF"/>
+<text x="1078" y="263" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="start">92%</text>
+<text x="770" y="292" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="end">llm_agent</text>
+<rect x="784" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="796" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="808" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="820" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="832" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="844" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="856" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="868" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="880" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="892" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="904" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="916" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="928" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="940" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="952" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="964" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="976" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="988" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1000" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1012" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1024" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1036" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1048" y="279" width="10" height="16" fill="#FFFFFF"/>
+<rect x="1060" y="279" width="6" height="16" fill="#FFFFFF"/>
+<text x="1076" y="292" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="start">91%</text>
+<text x="770" y="321" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="end">safety</text>
+<rect x="784" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="796" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="808" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="820" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="832" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="844" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="856" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="868" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="880" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="892" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="904" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="916" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="928" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="940" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="952" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="964" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="976" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="988" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="1000" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="1012" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="1024" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="1036" y="308" width="10" height="16" fill="#FF6B00"/>
+<rect x="1048" y="308" width="4" height="16" fill="#FF6B00"/>
+<text x="1062" y="321" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FF6B00" text-anchor="start">87%</text>
+<text x="770" y="350" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="400" fill="#FFFFFF" text-anchor="end">runtime</text>
+<rect x="784" y="337" width="10" height="16" fill="#FF1E26"/>
+<rect x="796" y="337" width="10" height="16" fill="#FF1E26"/>
+<rect x="808" y="337" width="10" height="16" fill="#FF1E26"/>
+<rect x="820" y="337" width="10" height="16" fill="#FF1E26"/>
+<rect x="832" y="337" width="10" height="16" fill="#FF1E26"/>
+<rect x="844" y="337" width="10" height="16" fill="#FF1E26"/>
+<rect x="856" y="337" width="10" height="16" fill="#FF1E26"/>
+<rect x="868" y="337" width="10" height="16" fill="#FF1E26"/>
+<rect x="880" y="337" width="10" height="16" fill="#FF1E26"/>
+<rect x="892" y="337" width="10" height="16" fill="#FF1E26"/>
+<rect x="904" y="337" width="10" height="16" fill="#FF1E26"/>
+<rect x="916" y="337" width="10" height="16" fill="#FF1E26"/>
+<rect x="928" y="337" width="10" height="16" fill="#FF1E26"/>
+<rect x="940" y="337" width="10" height="16" fill="#FF1E26"/>
+<rect x="952" y="337" width="10" height="16" fill="#FF1E26"/>
+<rect x="964" y="337" width="10" height="16" fill="#FF1E26"/>
+<rect x="976" y="337" width="10" height="16" fill="#FF1E26"/>
+<rect x="988" y="337" width="10" height="16" fill="#FF1E26"/>
+<rect x="1000" y="337" width="10" height="16" fill="#FF1E26"/>
+<rect x="1012" y="337" width="10" height="16" fill="#FF1E26"/>
+<rect x="1024" y="337" width="2" height="16" fill="#FF1E26"/>
+<text x="1036" y="350" font-family="'Courier New', Courier, monospace" font-size="12" font-weight="700" fill="#FF1E26" text-anchor="start">78%</text>
+</svg>

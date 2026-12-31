@@ -1,16 +1,24 @@
 #!/usr/bin/env python3
-"""Regenerate the README images in docs/assets/ from the repository itself.
+"""Generate 4-color pixel-art SVG assets in docs/assets/ from real repository data.
 
-Every number is measured (lines, tests, coverage, latency) or parsed from README.md
-(roadmap, OWASP table, limitations), never typed by hand.
+Palette (strictly 4 colors):
+    BLACK  = #000000
+    WHITE  = #FFFFFF
+    ORANGE = #FF6B00
+    RED    = #FF1E26
 
-    pip install -e ".[dev]" pytest-cov matplotlib
+Every number is measured (LOC, tests, coverage, latency) or parsed from docs/reference.md.
+
+    pip install -e ".[dev]" pytest-cov
     python scripts/make_readme_assets.py
 """
 from __future__ import annotations
 
+import html
 import json
+import platform
 import re
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -18,37 +26,34 @@ import time
 from collections import Counter
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-import numpy as np
-from matplotlib.colors import LinearSegmentedColormap
-from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Polygon, Wedge
-
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "assets"
 sys.path.insert(0, str(ROOT / "src"))
 
-BG, CARD, BORDER = "#0d1117", "#161b22", "#30363d"
-TXT, MUTED = "#e6edf3", "#8b949e"
-BLUE, PURPLE, GREEN, ORANGE, AMBER, RED = "#58a6ff", "#bc8cff", "#3fb950", "#f78166", "#d29922", "#f85149"
-PALETTE = [BLUE, PURPLE, GREEN, ORANGE, AMBER, "#79c0ff", "#ff7b72", "#56d364", "#d2a8ff"]
+# Strictly 4 colors
+BLACK = "#000000"
+WHITE = "#FFFFFF"
+ORANGE = "#FF6B00"
+RED = "#FF1E26"
+
+FONT = "'Courier New', Courier, monospace"
 
 
-# --------------------------------------------------------------------------- stats
 def run(*args: str) -> str:
     return subprocess.run([sys.executable, *args], cwd=ROOT, capture_output=True, text=True).stdout
 
 
 def measure() -> dict:
-    s: dict = {}
+    s: dict = {"py_version": platform.python_version()}
     s["loc"] = {
         p.stem: sum(1 for ln in p.read_text(encoding="utf-8").splitlines() if ln.strip())
         for p in sorted((ROOT / "src" / "muffin").glob("*.py"))
     }
     collected = run("-m", "pytest", "--collect-only", "-q")
-    per_file = Counter(m.group(1) for m in re.finditer(r"^tests/(\w+)\.py::", collected, re.M))
+    per_file = Counter(
+        m.group(1)
+        for m in re.finditer(r"^tests[\\/](\w+)\.py::", collected, re.M)
+    )
     s["tests"] = dict(per_file)
     s["n_tests"] = sum(per_file.values())
 
@@ -56,37 +61,43 @@ def measure() -> dict:
     out = run("-m", "pytest", "-q", "--cov=muffin", f"--cov-report=json:{cov_json}")
     m = re.search(r"in ([\d.]+)s", out)
     s["test_seconds"] = float(m.group(1)) if m else None
-    s["passed"] = int(re.search(r"(\d+) passed", out).group(1)) if "passed" in out else 0
-    s["failed"] = int(re.search(r"(\d+) failed", out).group(1)) if "failed" in out else 0
+    mp = re.search(r"(\d+) passed", out)
+    mf = re.search(r"(\d+) failed", out)
+    s["passed"] = int(mp.group(1)) if mp else 0
+    s["failed"] = int(mf.group(1)) if mf else 0
     s["cov"], s["cov_total"] = {}, None
     if cov_json.exists():
-        data = json.loads(cov_json.read_text())
+        data = json.loads(cov_json.read_text(encoding="utf-8"))
         s["cov"] = {Path(k).stem: v["summary"]["percent_covered"] for k, v in data["files"].items()}
         s["cov_total"] = data["totals"]["percent_covered"]
 
     from muffin import Action, Agent, Policy, Runtime, SafetyLayer, rules
 
-    def check_latency(extra_rules: int, n: int) -> np.ndarray:
-        pr = {"send": [rules.only_keys("to", "body"), rules.email_domain("to", "example.com"),
-                       rules.max_len("body", 200)] + [rules.max_len("body", 200)] * extra_rules}
+    def check_latency(extra_rules: int, n: int) -> list[float]:
+        pr = {
+            "send": [
+                rules.only_keys("to", "body"),
+                rules.email_domain("to", "example.com"),
+                rules.max_len("body", 200),
+            ] + [rules.max_len("body", 200)] * extra_rules
+        }
         layer = SafetyLayer()
         layer.register("a", Policy({"send"}, costs={"send": 1}, param_rules=pr))
         act = Action("send", {"to": "a@example.com", "body": "hi"})
-        ts = np.empty(n)
-        for i in range(n):
+        ts = []
+        for _ in range(n):
             t = time.perf_counter()
             layer.check("a", act)
-            ts[i] = (time.perf_counter() - t) * 1e6
+            ts.append((time.perf_counter() - t) * 1e6)
         return ts
 
-    def best(extra_rules: int, n: int) -> np.ndarray:
-        # Three runs, keep the quietest: scheduler noise only ever makes timings worse.
+    def best(extra_rules: int, n: int) -> list[float]:
         runs = [check_latency(extra_rules, n) for _ in range(3)]
-        return min(runs, key=np.median)
+        return min(runs, key=statistics.median)
 
-    base = best(0, 20000)
+    base = best(0, 12000)
     s["lat_samples"] = base
-    s["lat"] = {3: base, 8: best(5, 5000), 23: best(20, 5000)}
+    s["lat"] = {3: base, 8: best(5, 4000), 23: best(20, 4000)}
 
     class Ping(Agent):
         def decide(self):
@@ -98,7 +109,7 @@ def measure() -> dict:
     rt = Runtime()
     aid = rt.spawn(Ping(), Policy({"send"}, costs={"send": 1}))
     rt.start(aid)
-    n = 3000
+    n = 2500
     timings = []
     for _ in range(3):
         t = time.perf_counter()
@@ -107,375 +118,463 @@ def measure() -> dict:
         timings.append((time.perf_counter() - t) / n * 1e6)
     s["step_us"] = min(timings)
 
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    road = readme[readme.index("## 16. Roadmap"): readme.index("## 17.")]
+    doc = (ROOT / "docs" / "reference.md").read_text(encoding="utf-8")
+
+    road = doc[doc.index("## 16. Roadmap"): doc.index("## 17.")]
     s["roadmap"] = []
     for block in re.split(r"^### ", road, flags=re.M)[1:]:
         title = block.splitlines()[0]
         label = re.match(r"Stage (\w)", title)
-        s["roadmap"].append((label.group(1) if label else title[:1],
-                             re.sub(r"^Stage \w: ", "", title).replace("*(in progress)*", "").strip(),
-                             block.count("- [x]"), block.count("- [ ]")))
+        clean_title = re.sub(r"^Stage \w:\s*", "", title).replace("*(in progress)*", "").strip()
+        s["roadmap"].append((
+            label.group(1) if label else title[:1],
+            clean_title,
+            block.count("- [x]"),
+            block.count("- [ ]"),
+        ))
 
-    own = readme[readme.index("### 7.3"): readme.index("### 7.4")]
+    own = doc[doc.index("### 7.3"): doc.index("### 7.4")]
     s["owasp"] = []
     for row in re.findall(r"^\| (ASI\d+) ([^|]+)\| ([^|]+)\|", own, re.M):
         status = re.sub(r"[*`]", "", row[2]).strip().split()[0].lower()
         s["owasp"].append((row[0], row[1].strip(), {"partial": "Partial", "none": "None"}.get(status, "N/A")))
 
-    lim = readme[readme.index("## 15."): readme.index("## 16.")]
-    sev = Counter()
+    lim = doc[doc.index("## 15."): doc.index("## 16.")]
+    sev: Counter[str] = Counter()
     for row in re.findall(r"^\| (L\d+) \|.*?\| ([^|]+) \|[^|]*\|$", lim, re.M):
         m = re.match(r"(Low-Medium|Low|Medium|High|Fixed|n/a)", row[1].strip())
         sev[m.group(1) if m else "Other"] += 1
     s["limits"] = sev
-    s["medium_titles"] = []
-    for row in re.findall(r"^\| (L\d+) \| (.*?) \| Medium[^|]*\| [^|]*\|$", lim, re.M):
-        m = re.search(r"\*\*(.+?)\*\*", row[1])
-        if m:
-            s["medium_titles"].append((row[0], m.group(1).rstrip(".")))
     return s
 
 
-# --------------------------------------------------------------------------- drawing helpers
-def canvas(w: int, h: int, bg: str = BG):
-    fig = plt.figure(figsize=(w / 100, h / 100), dpi=100, facecolor=bg)
-    ax = fig.add_axes([0, 0, 1, 1])
-    ax.set_xlim(0, w)
-    ax.set_ylim(h, 0)
-    ax.axis("off")
-    return fig, ax
+def percentile(vals: list[float], p: float) -> float:
+    sv = sorted(vals)
+    idx = min(len(sv) - 1, max(0, int(len(sv) * p / 100.0)))
+    return sv[idx]
 
 
-def box(ax, x, y, w, h, fc=CARD, ec=BORDER, r=14, lw=1.6, z=2, alpha=1.0):
-    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle=f"round,pad=0,rounding_size={r}",
-                                fc=fc, ec=ec, lw=lw, zorder=z, alpha=alpha))
+# --------------------------------------------------------------------------- SVG primitives
+class SVG:
+    def __init__(self, w: int, h: int, bg: str = BLACK) -> None:
+        self.w = w
+        self.h = h
+        self.parts: list[str] = [
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" '
+            f'viewBox="0 0 {w} {h}" shape-rendering="crispEdges">',
+            f'<rect x="0" y="0" width="{w}" height="{h}" fill="{bg}"/>',
+        ]
+
+    def rect(self, x: int | float, y: int | float, w: int | float, h: int | float,
+             fill: str = BLACK, stroke: str | None = None, sw: int = 2) -> None:
+        st = f' stroke="{stroke}" stroke-width="{sw}"' if stroke else ""
+        self.parts.append(
+            f'<rect x="{int(round(x))}" y="{int(round(y))}" '
+            f'width="{max(0, int(round(w)))}" height="{max(0, int(round(h)))}" '
+            f'fill="{fill}"{st}/>'
+        )
+
+    def px_box(self, x: int, y: int, w: int, h: int, border: str = WHITE,
+               fill: str = BLACK, shadow: str | None = None, t: int = 4) -> None:
+        """Authentic stepped pixel-art box with optional hard offset shadow."""
+        if shadow:
+            self.rect(x + t, y + t, w, h, fill=shadow)
+        self.rect(x + t, y, w - 2 * t, h, fill=border)
+        self.rect(x, y + t, w, h - 2 * t, fill=border)
+        self.rect(x + t, y + t, w - 2 * t, h - 2 * t, fill=fill)
+
+    def px_bar(self, x: int, y: int, w: int, h: int, color: str, seg: int = 10, gap: int = 2) -> None:
+        """Segmented 8-bit bar built from discrete pixel blocks."""
+        cx = x
+        end = x + w
+        while cx < end:
+            bw = min(seg, end - cx)
+            self.rect(cx, y, bw, h, fill=color)
+            cx += seg + gap
+
+    def line(self, x1: int, y1: int, x2: int, y2: int, color: str = WHITE, sw: int = 2) -> None:
+        self.parts.append(
+            f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{color}" stroke-width="{sw}"/>'
+        )
+
+    def arrow_r(self, x1: int, y: int, x2: int, color: str = WHITE, t: int = 4) -> None:
+        self.rect(x1, y - t // 2, max(0, x2 - x1 - 2 * t), t, fill=color)
+        # pixel arrowhead
+        self.rect(x2 - 2 * t, y - 2 * t, t, 4 * t, fill=color)
+        self.rect(x2 - t, y - t, t, 2 * t, fill=color)
+
+    def arrow_d(self, x: int, y1: int, y2: int, color: str = WHITE, t: int = 4) -> None:
+        self.rect(x - t // 2, y1, t, max(0, y2 - y1 - 2 * t), fill=color)
+        self.rect(x - 2 * t, y2 - 2 * t, 4 * t, t, fill=color)
+        self.rect(x - t, y2 - t, 2 * t, t, fill=color)
+
+    def text(self, x: int | float, y: int | float, s: str, size: int = 14,
+             color: str = WHITE, bold: bool = False, anchor: str = "start") -> None:
+        fw = "700" if bold else "400"
+        esc = html.escape(s)
+        self.parts.append(
+            f'<text x="{int(round(x))}" y="{int(round(y))}" font-family="{FONT}" '
+            f'font-size="{size}" font-weight="{fw}" fill="{color}" text-anchor="{anchor}">{esc}</text>'
+        )
+
+    def pixel_muffin(self, x: int, y: int, p: int = 4) -> None:
+        """Tiny 9x9 crisp pixel-art MUFFIN icon (strictly 4 colors)."""
+        grid = [
+            "....R....",
+            "...RRR...",
+            "..OOOOO..",
+            ".OWWWOWO.",
+            "OOOOOOOOO",
+            ".WWWWWWW.",
+            ".W.W.W.W.",
+            "..WWWWW..",
+            "..W.W.W..",
+        ]
+        cmap = {"R": RED, "O": ORANGE, "W": WHITE}
+        for r, row in enumerate(grid):
+            for c, ch in enumerate(row):
+                if ch in cmap:
+                    self.rect(x + c * p, y + r * p, p, p, fill=cmap[ch])
+
+    def save(self, name: str) -> None:
+        OUT.mkdir(parents=True, exist_ok=True)
+        self.parts.append("</svg>")
+        path = OUT / name
+        path.write_text("\n".join(self.parts) + "\n", encoding="utf-8")
+        print(f"wrote {path}")
 
 
-def text(ax, x, y, s, size=16, color=TXT, weight="normal", ha="left", va="center", z=5, **kw):
-    ax.text(x, y, s, fontsize=size, color=color, fontweight=weight, ha=ha, va=va, zorder=z, **kw)
+# --------------------------------------------------------------------------- assets
+def banner(S: dict) -> None:
+    g = SVG(1200, 260)
+    g.px_box(16, 16, 1168, 228, border=WHITE, fill=BLACK, shadow=ORANGE, t=4)
+    g.pixel_muffin(52, 46, p=6)
+    g.text(124, 82, "MUFFIN", size=44, color=WHITE, bold=True)
+    g.text(312, 82, "v0.1", size=18, color=ORANGE, bold=True)
+    g.text(124, 112, "SAFETY-AND-MEMORY RUNTIME FOR AI AGENTS (PYTHON / 0 DEPS)", size=14, color=WHITE)
 
-
-def arrow(ax, p, q, color=MUTED, lw=2.4, style="-|>", rad=0.0, z=4):
-    ax.add_patch(FancyArrowPatch(p, q, arrowstyle=style, mutation_scale=18, color=color, lw=lw,
-                                 connectionstyle=f"arc3,rad={rad}", zorder=z))
-
-
-def save(fig, name: str) -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT / name, dpi=100, facecolor=fig.get_facecolor())
-    plt.close(fig)
-    print("wrote", OUT / name)
-
-
-def style_axes(ax, title: str = ""):
-    ax.set_facecolor(CARD)
-    for sp in ax.spines.values():
-        sp.set_color(BORDER)
-    ax.tick_params(colors=MUTED, labelsize=13)
-    ax.xaxis.label.set_color(MUTED)
-    ax.yaxis.label.set_color(MUTED)
-    if title:
-        ax.set_title(title, color=TXT, fontsize=18, fontweight="bold", loc="left", pad=14)
-
-
-def cupcake(ax, cx, cy, k=1.0):
-    ax.add_patch(Polygon([(cx - 52 * k, cy + 6 * k), (cx + 52 * k, cy + 6 * k),
-                          (cx + 38 * k, cy + 72 * k), (cx - 38 * k, cy + 72 * k)], fc="#a371f7", ec="none", zorder=5))
-    for dx in (-26, -9, 9, 26):
-        ax.plot([cx + dx * k, cx + dx * 0.78 * k], [cy + 10 * k, cy + 70 * k], color="#6e40c9", lw=3 * k, zorder=6)
-    ax.add_patch(Wedge((cx, cy + 8 * k), 60 * k, 180, 360, fc="#f0b8d0", ec="none", zorder=6))
-    ax.add_patch(Wedge((cx, cy - 20 * k), 34 * k, 180, 360, fc="#ffd6e7", ec="none", zorder=6))
-    ax.add_patch(Circle((cx, cy - 58 * k), 10 * k, fc=RED, ec="none", zorder=7))
-
-
-# --------------------------------------------------------------------------- images
-def banner(S):
-    W, H = 1600, 430
-    fig, ax = canvas(W, H)
-    cmap = LinearSegmentedColormap.from_list("b", ["#0d1117", "#1c1445", "#0b2a4a"])
-    ax.imshow(np.linspace(0, 1, 256).reshape(1, -1), extent=[0, W, H, 0], cmap=cmap, aspect="auto", zorder=0)
-    ax.set_xlim(0, W)
-    ax.set_ylim(H, 0)
-    cupcake(ax, 120, 150, 1.25)
-    text(ax, 235, 105, "MUFFIN.AI", 70, TXT, "bold")
-    text(ax, 238, 178, "A safety-and-memory runtime for AI agents", 27, "#c9d1d9")
-    text(ax, 238, 232, "The agent proposes.  MUFFIN decides, remembers, and records.", 20, BLUE)
-
-    chips = [("0", "runtime deps"), (f"{S['n_tests']}", "tests"),
-             (f"{S['cov_total']:.0f}%" if S["cov_total"] else "n/a", "coverage"),
-             (f"~{np.median(S['lat_samples']):.0f} \u00b5s", "per safety check")]
-    x = 60
-    for big, small in chips:
-        box(ax, x, 300, 340, 92, fc="#161b22", ec="#30363d", r=18, alpha=0.9)
-        text(ax, x + 28, 336, big, 34, GREEN, "bold")
-        text(ax, x + 28, 372, small, 17, MUTED)
-        x += 375
-
-    # mini pipeline on the right
-    nodes = [("AI agent", 985, BLUE), ("MUFFIN", 1210, PURPLE), ("Real world", 1450, GREEN)]
-    for label, nx, col in nodes:
-        box(ax, nx - 85, 70, 170, 70, fc="#0d1117", ec=col, r=16, lw=2.4)
-        text(ax, nx, 105, label, 18, col, "bold", "center")
-    arrow(ax, (1074, 105), (1120, 105), TXT)
-    arrow(ax, (1298, 105), (1360, 105), GREEN)
-    text(ax, 1329, 124, "allowed", 12, GREEN, "bold", "center")
-    arrow(ax, (1210, 142), (1210, 168), RED)
-    box(ax, 1100, 170, 220, 34, fc="#2d1214", ec=RED, r=12)
-    text(ax, 1210, 187, "blocked + logged", 13, RED, "bold", "center")
-    save(fig, "banner.png")
-
-
-def flow(S):
-    W, H = 1600, 650
-    fig, ax = canvas(W, H)
-    text(ax, 40, 38, "How one step works", 30, TXT, "bold")
-    text(ax, 40, 74, "Model proposes, runtime disposes: the agent never executes anything directly.", 17, MUTED)
-
-    box(ax, 40, 250, 230, 120, ec=BLUE, lw=2.4)
-    text(ax, 155, 292, "AI agent", 26, BLUE, "bold", "center")
-    text(ax, 155, 333, "perceive \u00b7 decide", 16, MUTED, ha="center")
-    arrow(ax, (272, 310), (324, 310), TXT)
-    box(ax, 326, 280, 244, 60, fc="#0d1117", ec=MUTED, r=30)
-    text(ax, 448, 302, "proposed Action", 16, TXT, "bold", "center")
-    text(ax, 448, 324, "send_email(to=...)", 13, MUTED, ha="center")
-    arrow(ax, (572, 310), (618, 310), TXT)
-
-    box(ax, 620, 100, 470, 520, fc="#1a1330", ec=PURPLE, lw=2.4, r=22)
-    text(ax, 855, 135, "MUFFIN safety layer", 25, PURPLE, "bold", "center")
-    checks = ["Kill switch off?", "Policy registered?", "Action well-formed (cost)?", "On the allowlist?",
-              "Within lifetime budget?", "Under the rate limit?", "Argument rules pass?", "Custom constraints pass?"]
-    for i, c in enumerate(checks):
-        y = 165 + i * 55
-        box(ax, 650, y, 410, 44, fc="#241a42", ec="#4c3a85", r=10, lw=1.2)
-        text(ax, 676, y + 22, str(i + 1), 17, PURPLE, "bold")
-        text(ax, 712, y + 22, c, 17, TXT)
-
-    arrow(ax, (1092, 250), (1190, 190), GREEN, rad=-0.1)
-    text(ax, 1130, 238, "all pass", 15, GREEN, "bold", "center")
-    box(ax, 1190, 130, 370, 100, ec=GREEN, lw=2.2)
-    text(ax, 1375, 166, "Execute the action", 22, GREEN, "bold", "center")
-    text(ax, 1375, 203, "then charge the budget", 15, MUTED, ha="center")
-    arrow(ax, (1375, 232), (1375, 290), GREEN)
-    box(ax, 1190, 292, 370, 100, ec=BLUE, lw=2.2)
-    text(ax, 1375, 328, "Record it", 22, BLUE, "bold", "center")
-    text(ax, 1375, 365, "memory + decision trace", 15, MUTED, ha="center")
-
-    arrow(ax, (1092, 470), (1190, 500), RED, rad=0.1)
-    text(ax, 1130, 535, "any fails", 15, RED, "bold", "center")
-    box(ax, 1190, 450, 370, 120, fc="#2d1214", ec=RED, lw=2.2)
-    text(ax, 1375, 490, "Blocked", 24, RED, "bold", "center")
-    text(ax, 1375, 530, "reason saved to memory and trace", 14, MUTED, ha="center")
-    text(ax, 1375, 552, "(nothing was executed)", 13, MUTED, ha="center")
-    save(fig, "flow.png")
-
-
-def kpis(S):
-    W, H = 1600, 600
-    fig, ax = canvas(W, H)
-    cov = S["cov"]
-    weakest = min(cov, key=cov.get) if cov else None
-    done = sum(r[2] for r in S["roadmap"])
-    total = sum(r[2] + r[3] for r in S["roadmap"])
-    a = S["roadmap"][0]
-    cards = [
-        (f"{sum(S['loc'].values()):,}", "lines of code", f"{len(S['loc'])} modules \u00b7 standard library only", BLUE),
-        (f"{S['n_tests']}", "test cases", f"{len(S['tests'])} files \u00b7 " + (f"{S['test_seconds']:.1f}s to run" if S["test_seconds"] else ""), GREEN),
-        (f"{S['cov_total']:.0f}%" if S["cov_total"] else "n/a", "line coverage", f"weakest: {weakest} {cov[weakest]:.0f}%" if weakest else "", AMBER),
-        (f"{np.median(S['lat_samples']):.0f} \u00b5s", "median safety check", f"p99 {np.percentile(S['lat_samples'], 99):.0f} \u00b5s \u00b7 full step ~{S['step_us']:.0f} \u00b5s", PURPLE),
-        ("0", "runtime dependencies", "install it and go", GREEN),
-        (f"{done}/{total}", "roadmap milestones", f"Stage {a[0]}: {a[2]} of {a[2] + a[3]} done", ORANGE),
+    nodes = [
+        (52, 190, "AGENT.DECIDE()", WHITE),
+        (282, 120, "ACTION", ORANGE),
+        (442, 230, "SAFETYLAYER.CHECK()", RED),
+        (712, 170, "AGENT.ACT()", WHITE),
+        (922, 226, "MEMORY + TRACE", ORANGE),
     ]
-    cw, ch, gap = 486, 250, 30
-    for i, (big, label, sub, col) in enumerate(cards):
-        x = 40 + (i % 3) * (cw + gap)
-        y = 40 + (i // 3) * (ch + gap)
-        box(ax, x, y, cw, ch, r=22)
-        ax.add_patch(FancyBboxPatch((x, y + 30), 8, ch - 60, boxstyle="round,pad=0,rounding_size=4", fc=col, ec="none", zorder=3))
-        text(ax, x + 44, y + 92, big, 66, col, "bold")
-        text(ax, x + 46, y + 160, label, 23, TXT, "bold")
-        text(ax, x + 46, y + 200, sub, 16, MUTED)
-    save(fig, "kpis.png")
+    for nx, nw, label, col in nodes:
+        g.px_box(nx, 140, nw, 46, border=col, fill=BLACK, t=3)
+        g.text(nx + nw // 2, 169, label, size=13, color=col, bold=True, anchor="middle")
+    g.arrow_r(244, 163, 280, WHITE, t=3)
+    g.arrow_r(404, 163, 440, ORANGE, t=3)
+    g.arrow_r(674, 163, 710, WHITE, t=3)
+    g.arrow_r(884, 163, 920, ORANGE, t=3)
+
+    loc_total = sum(S["loc"].values())
+    p50 = statistics.median(S["lat_samples"])
+    cov = f"{S['cov_total']:.1f}%" if S["cov_total"] is not None else "n/a"
+    g.rect(52, 200, 1096, 2, fill=WHITE)
+    stats = f"LOC {loc_total:,}  |  TESTS {S['passed']}/{S['n_tests']}  |  COV {cov}  |  CHECK P50 {p50:.1f} US  |  STEP {S['step_us']:.0f} US  |  PY {S['py_version']}"
+    g.text(600, 226, stats, size=13, color=WHITE, bold=True, anchor="middle")
+    g.save("banner.svg")
 
 
-def code_map(S):
-    W, H = 1600, 560
-    fig, ax = canvas(W, H)
-    loc = dict(sorted(S["loc"].items(), key=lambda kv: -kv[1]))
-    roles = {"runtime": "lifecycle, step loop, rollback", "safety": "default-deny enforcement",
-             "memory": "SQLite episodic event log", "llm_agent": "LLM as the decide step",
-             "trace": "append-only decision trace", "rules": "argument checks, fail closed",
-             "agent": "Agent and Action base types", "providers": "model provider (Anthropic)",
-             "__init__": "public API exports"}
-    total = sum(loc.values())
-    text(ax, 40, 44, "Where the code lives", 30, TXT, "bold")
-    text(ax, 40, 80, f"{total:,} non-blank lines in src/muffin, standard library only", 17, MUTED)
-    cx, cy, R = 330, 320, 190
-    ang = 90.0
-    for i, (name, n) in enumerate(loc.items()):
-        sweep = n / total * 360
-        ax.add_patch(Wedge((cx, cy), R, -(ang + sweep), -ang, width=70, fc=PALETTE[i % len(PALETTE)], ec=BG, lw=3, zorder=3))
-        ang += sweep
-    text(ax, cx, cy - 12, f"{total:,}", 46, TXT, "bold", "center")
-    text(ax, cx, cy + 32, "lines", 20, MUTED, ha="center")
-    y = 135
-    maxn = max(loc.values())
-    for i, (name, n) in enumerate(loc.items()):
-        col = PALETTE[i % len(PALETTE)]
-        ax.add_patch(Circle((660, y), 9, fc=col, ec="none", zorder=4))
-        text(ax, 690, y, f"{name}.py", 20, TXT, "bold")
-        text(ax, 920, y, roles.get(name, ""), 15, MUTED)
-        bw = n / maxn * 200
-        ax.add_patch(FancyBboxPatch((1250, y - 9), bw, 18, boxstyle="round,pad=0,rounding_size=6", fc=col, ec="none", zorder=4, alpha=0.9))
-        text(ax, 1250 + bw + 12, y, str(n), 16, TXT)
-        y += 46
-    save(fig, "code_map.png")
+def flow(S: dict) -> None:
+    g = SVG(1200, 560)
+    g.px_box(16, 16, 1168, 528, border=WHITE, fill=BLACK, t=4)
+    g.text(44, 56, "RUNTIME.STEP() FLOWCHART", size=22, color=WHITE, bold=True)
+    g.text(44, 78, "DEFAULT DENY / FAIL CLOSED / AGENT NEVER EXECUTES DIRECTLY", size=12, color=ORANGE, bold=True)
+
+    # Left: input -> perceive/decide
+    g.px_box(44, 128, 196, 48, border=WHITE, fill=BLACK, t=3)
+    g.text(142, 157, "RAW_INPUT", size=13, color=WHITE, bold=True, anchor="middle")
+    g.arrow_d(142, 178, 212, WHITE, t=3)
+
+    g.px_box(44, 214, 196, 84, border=WHITE, fill=BLACK, t=3)
+    g.text(142, 240, "PERCEIVE()", size=12, color=WHITE, bold=True, anchor="middle")
+    g.text(142, 260, "UPDATE_BELIEFS()", size=12, color=WHITE, anchor="middle")
+    g.text(142, 280, "DECIDE() + COPY", size=12, color=ORANGE, bold=True, anchor="middle")
+
+    # Exception -> FAILED
+    g.arrow_d(142, 300, 356, RED, t=3)
+    g.text(152, 332, "EXCEPTION", size=11, color=RED, bold=True)
+    g.px_box(44, 358, 196, 52, border=RED, fill=BLACK, shadow=RED, t=3)
+    g.text(142, 389, "STATE.FAILED", size=13, color=RED, bold=True, anchor="middle")
+
+    # Action -> SafetyLayer
+    g.arrow_r(242, 256, 294, ORANGE, t=3)
+    g.text(268, 244, "ACT", size=11, color=ORANGE, bold=True, anchor="middle")
+
+    g.px_box(296, 108, 338, 276, border=ORANGE, fill=BLACK, shadow=ORANGE, t=3)
+    g.text(465, 134, "SAFETYLAYER.CHECK() [8]", size=13, color=ORANGE, bold=True, anchor="middle")
+    g.rect(314, 144, 302, 2, fill=ORANGE)
+    checks = [
+        "1. KILL SWITCH OFF?",
+        "2. POLICY REGISTERED?",
+        "3. VALID ACTION & COST >= 0?",
+        "4. IN ALLOWED_ACTIONS?",
+        "5. SPENT + COST <= BUDGET?",
+        "6. UNDER RATE LIMIT WINDOW?",
+        "7. PARAM_RULES PASS?",
+        "8. CONSTRAINTS PASS?",
+    ]
+    for i, c in enumerate(checks):
+        g.text(318, 172 + i * 26, c, size=12, color=WHITE)
+
+    # None -> no_action
+    g.arrow_d(465, 386, 408, WHITE, t=3)
+    g.text(274, 434, "IF NONE:", size=11, color=WHITE, bold=True)
+    g.px_box(348, 410, 234, 48, border=WHITE, fill=BLACK, t=3)
+    g.text(465, 432, "TRACE 'NO_ACTION'", size=12, color=WHITE, bold=True, anchor="middle")
+    g.text(465, 448, "(NAN / ERR -> FAILED)", size=10, color=RED, anchor="middle")
+
+    # Allow path
+    g.arrow_r(636, 192, 694, WHITE, t=3)
+    g.text(665, 178, "ALLOW", size=11, color=WHITE, bold=True, anchor="middle")
+    g.px_box(696, 158, 206, 68, border=WHITE, fill=BLACK, t=3)
+    g.text(799, 185, "KILL RE-CHECK", size=12, color=WHITE, bold=True, anchor="middle")
+    g.text(799, 207, "TRACE 'ACTION_STARTED'", size=11, color=ORANGE, anchor="middle")
+
+    g.arrow_r(904, 192, 954, WHITE, t=3)
+    g.px_box(956, 158, 196, 68, border=WHITE, fill=BLACK, t=3)
+    g.text(1054, 185, "AGENT.ACT(COPY)", size=12, color=WHITE, bold=True, anchor="middle")
+    g.text(1054, 207, "ERR -> UNKNOWN", size=11, color=RED, anchor="middle")
+
+    g.arrow_d(1054, 228, 278, ORANGE, t=3)
+    g.px_box(956, 280, 196, 84, border=ORANGE, fill=BLACK, t=3)
+    g.text(1054, 306, "SAFETY.COMMIT()", size=12, color=ORANGE, bold=True, anchor="middle")
+    g.text(1054, 326, "MEMORY 'ACTION'", size=11, color=WHITE, anchor="middle")
+    g.text(1054, 346, "TRACE 'ACTED'", size=11, color=WHITE, anchor="middle")
+
+    # Deny path
+    g.arrow_r(636, 316, 694, RED, t=3)
+    g.text(665, 302, "DENY", size=11, color=RED, bold=True, anchor="middle")
+    g.px_box(696, 280, 206, 72, border=RED, fill=BLACK, shadow=RED, t=3)
+    g.text(799, 308, "BLOCKED (NOT RUN)", size=12, color=RED, bold=True, anchor="middle")
+    g.text(799, 330, "MEMORY + TRACE 'BLOCKED'", size=10, color=WHITE, anchor="middle")
+
+    # Footer invariant
+    g.px_box(44, 478, 1108, 42, border=WHITE, fill=BLACK, t=2)
+    g.text(
+        598, 504,
+        "ROLLBACK: RESTORES STATE + MEMORY  |  NEVER REFUNDS SPENT BUDGET  |  TRACE IS NEVER TRUNCATED",
+        size=12, color=ORANGE, bold=True, anchor="middle",
+    )
+    g.save("flow.svg")
 
 
-def quality(S):
-    fig = plt.figure(figsize=(16, 6.2), dpi=100, facecolor=BG)
-    fig.text(0.025, 0.94, "Tests and coverage", color=TXT, fontsize=30, fontweight="bold", va="center")
-    fig.text(0.025, 0.875, f"{S['n_tests']} test cases, {S['passed']} passing locally"
-             + (f", {S['cov_total']:.0f}% of lines covered" if S["cov_total"] else ""), color=MUTED, fontsize=17, va="center")
-
-    ax1 = fig.add_axes([0.13, 0.12, 0.33, 0.62])
-    names = sorted(S["tests"], key=S["tests"].get)
-    ax1.barh([n.replace("test_", "") for n in names], [S["tests"][n] for n in names], color=BLUE, height=0.62)
-    style_axes(ax1, "Test cases per file")
-    for i, n in enumerate(names):
-        ax1.text(S["tests"][n] + 0.8, i, str(S["tests"][n]), color=TXT, va="center", fontsize=14, fontweight="bold")
-    ax1.set_xlim(0, max(S["tests"].values()) * 1.18)
-    ax1.grid(axis="x", color=BORDER, alpha=0.5)
-    ax1.set_axisbelow(True)
-
-    ax2 = fig.add_axes([0.60, 0.12, 0.37, 0.62])
-    cov = dict(sorted(S["cov"].items(), key=lambda kv: kv[1], reverse=True))
-    labels = list(cov)[::-1]
-    vals = [cov[k] for k in labels]
-    cols = [GREEN if v >= 90 else AMBER if v >= 80 else ORANGE if v >= 60 else RED for v in vals]
-    ax2.barh(labels, vals, color=cols, height=0.62)
-    style_axes(ax2, "Line coverage per module")
-    for i, v in enumerate(vals):
-        ax2.text(v + 1.2, i, f"{v:.0f}%", color=TXT, va="center", fontsize=14, fontweight="bold")
-    if S["cov_total"]:
-        ax2.axvline(S["cov_total"], color=PURPLE, ls="--", lw=2)
-        ax2.text(S["cov_total"] - 1, len(labels) - 0.35, f"overall {S['cov_total']:.0f}%", color=PURPLE, ha="right", fontsize=13, fontweight="bold")
-    ax2.set_xlim(0, 112)
-    ax2.grid(axis="x", color=BORDER, alpha=0.5)
-    ax2.set_axisbelow(True)
-    save(fig, "quality.png")
-
-
-def owasp(S):
-    W, H = 1600, 580
-    fig, ax = canvas(W, H)
-    cnt = Counter(s for _, _, s in S["owasp"])
-    text(ax, 40, 44, "Coverage of the OWASP Top 10 for Agentic Applications (2026)", 30, TXT, "bold")
-    text(ax, 40, 80, f"Self-assessed for v0.1: {cnt['Partial']} partial, {cnt['None']} not yet covered, {cnt['N/A']} not applicable yet. A map of the work ahead, not a score.", 17, MUTED)
-    colors = {"Partial": (AMBER, "#2a2110"), "None": (RED, "#2d1214"), "N/A": (MUTED, "#1c2128")}
-    tw, th, gap = 290, 200, 22
-    for i, (aid, name, st) in enumerate(S["owasp"]):
-        x = 40 + (i % 5) * (tw + gap)
-        y = 120 + (i // 5) * (th + gap)
-        edge, fill = colors[st]
-        box(ax, x, y, tw, th, fc=fill, ec=edge, r=18, lw=2.2)
-        text(ax, x + 22, y + 36, aid, 24, edge, "bold")
-        ax.text(x + 22, y + 92, name, fontsize=18, color=TXT, fontweight="bold", va="center", zorder=5, wrap=True)
-        label = {"Partial": "PARTIAL", "None": "NOT YET", "N/A": "N/A YET"}[st]
-        box(ax, x + 22, y + th - 56, 120, 34, fc=edge, ec="none", r=17)
-        text(ax, x + 82, y + th - 39, label, 14, BG, "bold", "center")
-    save(fig, "owasp.png")
-
-
-def roadmap(S):
-    W, H = 1600, 520
-    fig, ax = canvas(W, H)
+def kpis(S: dict) -> None:
+    g = SVG(1200, 210)
     done = sum(r[2] for r in S["roadmap"])
     total = sum(r[2] + r[3] for r in S["roadmap"])
-    text(ax, 40, 44, "Roadmap progress", 30, TXT, "bold")
-    text(ax, 40, 80, "A milestone counts as done only when its acceptance criteria are met.", 17, MUTED)
-    box(ax, 1180, 110, 380, 360, r=22)
-    text(ax, 1370, 235, f"{done / total * 100:.0f}%", 84, ORANGE, "bold", "center")
-    text(ax, 1370, 315, f"{done} of {total} milestones", 22, TXT, "bold", "center")
-    text(ax, 1370, 352, "all stages combined", 16, MUTED, ha="center")
-    y = 125
-    for stage, name, d, o in S["roadmap"]:
-        n = d + o
-        text(ax, 40, y + 22, f"Stage {stage}", 20, TXT, "bold")
-        text(ax, 40, y + 50, name[:44], 14, MUTED)
-        bx, bw = 430, 620
-        box(ax, bx, y + 4, bw, 40, fc="#21262d", ec="none", r=20)
-        if d:
-            box(ax, bx, y + 4, max(bw * d / n, 40), 40, fc=GREEN, ec="none", r=20)
-        text(ax, bx + bw + 20, y + 25, f"{d}/{n}", 19, TXT, "bold")
-        y += 76
-    save(fig, "roadmap.png")
+    p50 = statistics.median(S["lat_samples"])
+    p99 = percentile(S["lat_samples"], 99)
+    cov = f"{S['cov_total']:.1f}%" if S["cov_total"] is not None else "n/a"
+    cards = [
+        (f"{sum(S['loc'].values()):,}", "NON-BLANK LOC", f"{len(S['loc'])} MODULES", WHITE),
+        (f"{S['passed']}/{S['n_tests']}", "TESTS PASSING", f"{S['test_seconds']:.2f}S" if S["test_seconds"] else "N/A", ORANGE),
+        (cov, "LINE COVERAGE", "PYTEST-COV", WHITE),
+        (f"{p50:.1f} US", "CHECK P50", f"P99 {p99:.0f} US", ORANGE),
+        (f"{S['step_us']:.0f} US", "FULL STEP", "CHECK+ACT+LOG", WHITE),
+        (f"{done}/{total}", "ROADMAP DONE", "STAGES A-E", RED),
+    ]
+    cw, gap = 180, 14
+    x = 25
+    for big, label, sub, col in cards:
+        g.px_box(x, 26, cw, 152, border=col, fill=BLACK, shadow=col if col != WHITE else ORANGE, t=3)
+        g.rect(x + 3, y := 29, cw - 6, 8, fill=col)
+        g.text(x + cw // 2, 96, big, size=24, color=col, bold=True, anchor="middle")
+        g.text(x + cw // 2, 130, label, size=11, color=WHITE, bold=True, anchor="middle")
+        g.text(x + cw // 2, 152, sub, size=10, color=ORANGE, anchor="middle")
+        x += cw + gap
+    g.save("kpis.svg")
 
 
-def latency(S):
-    fig = plt.figure(figsize=(16, 6), dpi=100, facecolor=BG)
-    fig.text(0.025, 0.94, "Speed: what does mediation cost?", color=TXT, fontsize=30, fontweight="bold", va="center")
-    fig.text(0.025, 0.875, "Measured on one machine (Python 3.12, in-memory storage). Read it as an order of magnitude, not a benchmark.", color=MUTED, fontsize=16, va="center")
-    ax1 = fig.add_axes([0.07, 0.13, 0.42, 0.62])
+def code_map(S: dict) -> None:
+    loc = dict(sorted(S["loc"].items(), key=lambda kv: -kv[1]))
+    total = sum(loc.values())
+    maxn = max(loc.values())
+    g = SVG(1200, 410)
+    g.px_box(16, 16, 1168, 378, border=WHITE, fill=BLACK, t=4)
+    g.text(44, 54, f"SOURCE SIZE: NON-BLANK LINES PER MODULE (TOTAL {total:,})", size=19, color=WHITE, bold=True)
+    y = 88
+    for name, n in loc.items():
+        pct = n / total * 100
+        bw = max(6, int(n / maxn * 760))
+        col = RED if n >= 500 else ORANGE if n >= 200 else WHITE
+        g.text(220, y + 16, f"{name}.py", size=14, color=WHITE, bold=True, anchor="end")
+        g.px_bar(240, y + 2, bw, 20, col, seg=12, gap=2)
+        g.text(240 + bw + 14, y + 16, f"{n} ({pct:.0f}%)", size=13, color=col, bold=True)
+        y += 33
+    g.save("code_map.svg")
+
+
+def quality(S: dict) -> None:
+    g = SVG(1200, 410)
+    g.px_box(16, 16, 1168, 378, border=WHITE, fill=BLACK, t=4)
+    g.text(44, 54, f"TESTS & COVERAGE ({S['passed']}/{S['n_tests']} PASSING, {S['cov_total']:.1f}% TOTAL)", size=19, color=WHITE, bold=True)
+
+    # Left: tests per file
+    g.text(44, 86, "TEST CASES PER FILE", size=13, color=ORANGE, bold=True)
+    t_sorted = sorted(S["tests"].items(), key=lambda kv: -kv[1])
+    max_t = max(v for _, v in t_sorted)
+    y = 108
+    for name, cnt in t_sorted:
+        bw = max(6, int(cnt / max_t * 320))
+        g.text(192, y + 16, name.replace("test_", ""), size=12, color=WHITE, anchor="end")
+        g.px_bar(206, y + 2, bw, 18, WHITE, seg=10, gap=2)
+        g.text(206 + bw + 10, y + 16, str(cnt), size=12, color=ORANGE, bold=True)
+        y += 34
+
+    g.rect(598, 82, 2, 286, fill=WHITE)
+
+    # Right: coverage per module
+    g.text(632, 86, "LINE COVERAGE PER MODULE (%)", size=13, color=ORANGE, bold=True)
+    c_sorted = sorted(S["cov"].items(), key=lambda kv: -kv[1])
+    y = 104
+    for name, pct in c_sorted:
+        bw = max(6, int(pct / 100.0 * 310))
+        col = WHITE if pct >= 90 else ORANGE if pct >= 80 else RED
+        g.text(770, y + 14, name, size=12, color=WHITE, anchor="end")
+        g.px_bar(784, y + 1, bw, 16, col, seg=10, gap=2)
+        g.text(784 + bw + 10, y + 14, f"{pct:.0f}%", size=12, color=col, bold=True)
+        y += 29
+    g.save("quality.svg")
+
+
+def latency(S: dict) -> None:
+    g = SVG(1200, 410)
+    g.px_box(16, 16, 1168, 378, border=WHITE, fill=BLACK, t=4)
+    g.text(44, 54, f"MEASURED LATENCY (PYTHON {S['py_version']}, IN-MEMORY, BEST OF 3 RUNS)", size=18, color=WHITE, bold=True)
+
+    # Left: pixel histogram
     samples = S["lat_samples"]
-    hi = np.percentile(samples, 99.5)
-    ax1.hist(samples[samples <= hi], bins=70, color=PURPLE, alpha=0.95)
-    style_axes(ax1, f"Safety check, {len(samples):,} calls (3 rules)")
-    p50, p99 = np.median(samples), np.percentile(samples, 99)
-    ax1.axvline(p50, color=GREEN, lw=2.5)
-    ax1.axvline(p99, color=ORANGE, lw=2.5, ls="--")
-    ax1.text(p50, ax1.get_ylim()[1] * 0.45, f" median {p50:.1f} \u00b5s", color=GREEN, fontsize=15, fontweight="bold")
-    ax1.text(min(p99, hi * 0.98), ax1.get_ylim()[1] * 0.18, f" p99 {p99:.0f} \u00b5s", color=ORANGE, fontsize=15, fontweight="bold")
-    ax1.set_yscale("log")
-    ax1.set_xlabel("microseconds per check", fontsize=14)
-    ax1.set_ylabel("calls (log scale)", fontsize=14)
+    p50 = statistics.median(samples)
+    p99 = percentile(samples, 99)
+    hi = percentile(samples, 99.5)
+    bins = 28
+    counts = [0] * bins
+    lo = min(samples)
+    span = max(hi - lo, 1e-6)
+    for v in samples:
+        if v <= hi:
+            idx = min(bins - 1, int((v - lo) / span * bins))
+            counts[idx] += 1
+    max_c = max(counts) or 1
+    g.text(44, 86, f"SAFETYLAYER.CHECK() ({len(samples):,} CALLS, 3 RULES)", size=12, color=ORANGE, bold=True)
+    gx, gy, gw, gh = 52, 110, 510, 224
+    g.rect(gx, gy, 2, gh, fill=WHITE)
+    g.rect(gx, gy + gh, gw, 2, fill=WHITE)
+    bar_w = gw // bins
+    for i, c in enumerate(counts):
+        bh = int((c / max_c) * (gh - 8))
+        bx = gx + 4 + i * bar_w
+        if bh > 0:
+            col = ORANGE if (lo + (i + 0.5) / bins * span) >= p99 else WHITE
+            g.rect(bx, gy + gh - bh, max(2, bar_w - 3), bh, fill=col)
+    # p50 / p99 markers
+    p50_x = gx + int((p50 - lo) / span * gw)
+    p99_x = gx + int((p99 - lo) / span * gw)
+    g.rect(p50_x, gy, 3, gh, fill=ORANGE)
+    g.rect(p99_x, gy, 3, gh, fill=RED)
+    g.text(gx + 6, gy + gh + 22, f"{lo:.0f} US", size=11, color=WHITE)
+    g.text(gx + gw, gy + gh + 22, f"{hi:.0f} US", size=11, color=WHITE, anchor="end")
+    g.text(p50_x, gy - 6, f"P50 {p50:.1f}", size=10, color=ORANGE, bold=True, anchor="middle")
+    g.text(p99_x, gy - 6, f"P99 {p99:.0f}", size=10, color=RED, bold=True, anchor="middle")
 
-    ax2 = fig.add_axes([0.58, 0.13, 0.39, 0.62])
-    labels = [f"check, {k} rules" for k in S["lat"]] + ["full step\n(check+act+record)"]
-    vals = [float(np.median(v)) for v in S["lat"].values()] + [S["step_us"]]
-    ax2.barh(labels[::-1], vals[::-1], color=[ORANGE, PURPLE, PURPLE, PURPLE], height=0.6)
-    style_axes(ax2, "Median cost (\u00b5s, lower is better)")
-    for i, v in enumerate(vals[::-1]):
-        ax2.text(v + 2, i, f"{v:.0f} \u00b5s" if v >= 20 else f"{v:.1f} \u00b5s", color=TXT, va="center", fontsize=15, fontweight="bold")
-    ax2.set_xlim(0, max(vals) * 1.25)
-    ax2.grid(axis="x", color=BORDER, alpha=0.5)
-    ax2.set_axisbelow(True)
-    save(fig, "latency.png")
+    # Right: median cost comparison
+    g.text(632, 86, "MEDIAN COST (US, LOWER IS BETTER)", size=12, color=ORANGE, bold=True)
+    rows = [
+        ("CHECK (3 RULES)", statistics.median(S["lat"][3]), WHITE),
+        ("CHECK (8 RULES)", statistics.median(S["lat"][8]), WHITE),
+        ("CHECK (23 RULES)", statistics.median(S["lat"][23]), ORANGE),
+        ("FULL RUNTIME.STEP", S["step_us"], RED),
+    ]
+    max_v = max(v for _, v, _ in rows)
+    y = 132
+    for label, val, col in rows:
+        bw = max(6, int(val / max_v * 330))
+        g.text(632, y + 14, label, size=12, color=WHITE, bold=True)
+        g.px_bar(632, y + 26, bw, 22, col, seg=10, gap=2)
+        g.text(632 + bw + 12, y + 42, f"{val:.1f} US" if val < 20 else f"{val:.0f} US", size=12, color=col, bold=True)
+        y += 60
+    g.save("latency.svg")
 
 
-def limits(S):
-    W, H = 1600, 460
-    fig, ax = canvas(W, H)
-    order = [("Medium", AMBER), ("Low-Medium", "#e3b341"), ("Low", BLUE), ("Fixed", GREEN), ("n/a", MUTED)]
-    total = sum(S["limits"].values())
-    text(ax, 40, 44, f"{total} documented limitations", 30, TXT, "bold")
-    text(ax, 40, 80, "Listed so nobody relies on a guarantee that is not there. Each one has a severity and a workaround in the README.", 17, MUTED)
-    x = 40
-    for name, col in order:
-        n = S["limits"].get(name, 0)
-        if not n:
-            continue
-        w = (W - 80) * n / total
-        box(ax, x, 130, w - 8, 130, fc=col, ec="none", r=18, alpha=0.92)
-        text(ax, x + (w - 8) / 2, 180, str(n), 54, BG, "bold", "center")
-        text(ax, x + (w - 8) / 2, 232, name.replace("Low-Medium", "Low-Med"), 18 if w > 160 else 12, BG, "bold", "center")
-        x += w
-    text(ax, 40, 315, f"The {len(S['medium_titles'])} Medium items:", 18, AMBER, "bold")
-    for i, (lid, title) in enumerate(S["medium_titles"][:6]):
-        col, row = divmod(i, 3)
-        clean = title.replace("`", "")
-        clean = clean if len(clean) <= 56 else clean[:55].rstrip() + "..."
-        text(ax, 40 + col * 780, 352 + row * 30, f"{lid}  {clean}", 15, TXT)
-    save(fig, "limitations.png")
+def owasp(S: dict) -> None:
+    cnt = Counter(st for _, _, st in S["owasp"])
+    g = SVG(1200, 440)
+    g.px_box(16, 16, 1168, 408, border=WHITE, fill=BLACK, t=4)
+    g.text(44, 54, "OWASP AGENTIC TOP 10 (2026) SELF-ASSESSMENT", size=19, color=WHITE, bold=True)
+    g.text(44, 78, f"PARTIAL: {cnt['Partial']}  |  NONE: {cnt['None']}  |  N/A: {cnt['N/A']}  (PARSED FROM DOCS/REFERENCE.MD)", size=12, color=ORANGE, bold=True)
+    cmap = {"Partial": ORANGE, "None": RED, "N/A": WHITE}
+    y = 98
+    for aid, name, st in S["owasp"]:
+        col = cmap[st]
+        g.px_box(44, y, 1112, 28, border=col, fill=BLACK, t=2)
+        g.rect(46, y + 2, 12, 24, fill=col)
+        g.text(72, y + 19, aid, size=13, color=col, bold=True)
+        g.text(152, y + 19, name.upper(), size=13, color=WHITE)
+        g.text(1136, y + 19, st.upper(), size=12, color=col, bold=True, anchor="end")
+        y += 32
+    g.save("owasp.svg")
+
+
+def roadmap(S: dict) -> None:
+    done = sum(r[2] for r in S["roadmap"])
+    total = sum(r[2] + r[3] for r in S["roadmap"])
+    max_t = max(d + o for _, _, d, o in S["roadmap"])
+    g = SVG(1200, 340)
+    g.px_box(16, 16, 1168, 308, border=WHITE, fill=BLACK, t=4)
+    g.text(44, 54, f"ROADMAP PROGRESS ({done}/{total} MILESTONES DONE)", size=19, color=WHITE, bold=True)
+    y = 92
+    for st, name, d, o in S["roadmap"]:
+        t = d + o
+        pct = int(round(d / t * 100)) if t else 0
+        g.text(44, y + 22, f"STAGE {st}: {name[:24].upper()}", size=13, color=WHITE, bold=True)
+        bw_total = max(12, int(t / max_t * 620))
+        bw_done = int(d / max_t * 620)
+        g.rect(380, y + 4, bw_total, 26, fill=BLACK, stroke=WHITE, sw=2)
+        if bw_done > 0:
+            g.px_bar(384, y + 8, max(6, bw_done - 8), 18, ORANGE, seg=10, gap=2)
+        g.text(380 + bw_total + 16, y + 22, f"{d}/{t} ({pct}%)", size=13, color=ORANGE if d else WHITE, bold=True)
+        y += 44
+    g.save("roadmap.svg")
+
+
+def limits(S: dict) -> None:
+    order = [("Medium", RED), ("Low-Medium", ORANGE), ("Low", WHITE), ("Fixed", ORANGE), ("n/a", WHITE)]
+    rows = [(k, S["limits"][k], c) for k, c in order if S["limits"].get(k, 0)]
+    total = sum(v for _, v, _ in rows)
+    max_v = max(v for _, v, _ in rows)
+    g = SVG(1200, 300)
+    g.px_box(16, 16, 1168, 268, border=WHITE, fill=BLACK, t=4)
+    g.text(44, 54, f"DOCUMENTED LIMITATIONS BY SEVERITY (TOTAL {total})", size=19, color=WHITE, bold=True)
+    y = 88
+    for label, val, col in rows:
+        bw = max(12, int(val / max_v * 760))
+        g.text(220, y + 18, label.upper(), size=14, color=WHITE, bold=True, anchor="end")
+        g.px_bar(240, y + 4, bw, 22, col, seg=14, gap=3)
+        g.text(240 + bw + 14, y + 20, str(val), size=14, color=col, bold=True)
+        y += 38
+    g.save("limitations.svg")
 
 
 def main() -> None:
     S = measure()
-    for fn in (banner, flow, kpis, code_map, quality, owasp, roadmap, latency, limits):
+    for fn in (banner, flow, kpis, code_map, quality, latency, owasp, roadmap, limits):
         fn(S)
-    summary = {"loc": sum(S["loc"].values()), "tests": S["n_tests"], "coverage": S["cov_total"],
-               "check_p50_us": float(np.median(S["lat_samples"])), "step_us": S["step_us"]}
-    print(json.dumps(summary, indent=2))
+    print(json.dumps({
+        "python": S["py_version"],
+        "loc": sum(S["loc"].values()),
+        "tests": S["n_tests"],
+        "passed": S["passed"],
+        "failed": S["failed"],
+        "coverage": round(S["cov_total"], 2) if S["cov_total"] is not None else None,
+        "check_p50_us": round(statistics.median(S["lat_samples"]), 2),
+        "check_p99_us": round(percentile(S["lat_samples"], 99), 2),
+        "step_us": round(S["step_us"], 2),
+        "roadmap_done": sum(r[2] for r in S["roadmap"]),
+        "roadmap_total": sum(r[2] + r[3] for r in S["roadmap"]),
+    }, indent=2))
 
 
 if __name__ == "__main__":
