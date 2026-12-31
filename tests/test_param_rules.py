@@ -118,6 +118,18 @@ def test_one_of():
     assert rule({}) is not None
 
 
+def test_one_of_distinguishes_bool_from_int():
+    num_rule = rules.one_of("n", [0, 1])
+    assert num_rule({"n": 0}) is None
+    assert num_rule({"n": 1}) is None
+    assert num_rule({"n": False}) is not None
+    assert num_rule({"n": True}) is not None
+
+    bool_rule = rules.one_of("flag", [True])
+    assert bool_rule({"flag": True}) is None
+    assert bool_rule({"flag": 1}) is not None
+
+
 def test_max_len():
     rule = rules.max_len("body", 5)
     assert rule({"body": "12345"}) is None            # exactly at the limit is allowed

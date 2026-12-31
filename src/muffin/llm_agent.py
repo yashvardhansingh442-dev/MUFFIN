@@ -215,18 +215,19 @@ class LLMAgent(Agent):
             self._why = "Model returned an invalid action name"
             return None
 
-        if not isinstance(params, dict):
-            self._why = "Model returned invalid action parameters"
-            return None
-
         if not isinstance(reason, str):
             self._why = "Model returned an invalid reason"
             return None
 
-        self._why = reason[:300] or None
-
         if name is None:
+            self._why = reason[:300] or None
             return None
+
+        if not isinstance(params, dict):
+            self._why = "Model returned invalid action parameters"
+            return None
+
+        self._why = reason[:300] or None
 
         tool = self._tools.get(name)
 
@@ -292,4 +293,4 @@ class LLMAgent(Agent):
             if "result" not in entry:
                 raise ValueError("Each history entry needs a result")
 
-        self.history = list(history)
+        self.history = copy.deepcopy(history)

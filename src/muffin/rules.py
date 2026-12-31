@@ -36,7 +36,12 @@ def one_of(key: str, values: Iterable[Any]) -> Rule:
     def rule(params: dict[str, Any]) -> str | None:
         if key not in params:
             return f"'{key}' is missing"
-        return None if params[key] in allowed else f"'{key}' must be one of {allowed}"
+        value = params[key]
+        matched = any(
+            value == candidate and isinstance(value, bool) is isinstance(candidate, bool)
+            for candidate in allowed
+        )
+        return None if matched else f"'{key}' must be one of {allowed}"
     return rule
 
 

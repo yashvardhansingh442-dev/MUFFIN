@@ -193,6 +193,21 @@ def test_model_choosing_no_action_is_not_an_error():
     assert r["event"] == "no_action" and r["explanation"] == "nothing to do"
 
 
+def test_model_choosing_no_action_without_params_preserves_reason():
+    raw = json.dumps({"action": None, "reason": "done"})
+    rt, agent, aid = setup(scripted(raw))
+    r = rt.step(aid)
+    assert r["event"] == "no_action" and r["explanation"] == "done"
+
+
+def test_set_state_deep_copies_history():
+    agent = LLMAgent(lambda system, prompt: "{}", TOOLS, goal="g")
+    state = {"history": [{"action": "add", "params": {"a": 1, "b": 2}, "result": 3}]}
+    agent.set_state(state)
+    state["history"][0]["params"]["a"] = 999
+    assert agent.history[0]["params"]["a"] == 1
+
+
 def test_allowed_name_that_is_not_a_tool_is_an_error_result_not_a_crash():
     rt, agent, aid = setup(scripted(reply("ghost")), allowed=("ghost",))
     r = rt.step(aid)

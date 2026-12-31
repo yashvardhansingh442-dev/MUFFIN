@@ -102,7 +102,7 @@ python examples/llm_agent.py --live
 | L8 | Traces record `perception`, `params`, and `outcome` verbatim. | Low-Medium | Do not pass secrets |
 | L9 | `MUFFIN_*` env vars ignored (**fixed** via opt-in `Runtime.from_env()`). | Fixed | n/a |
 | L10 | `AnthropicCompleter` has no live-API tests or model-call budget. | Low | Set `max_tokens` and retry policy |
-| L11 | `one_of` uses equality (`True == 1`); `"action": null` without `params` reports invalid params. | Low | n/a |
+| L11 | `one_of` uses equality (`True == 1`); `"action": null` without `params` reports invalid params (**fixed**). | Fixed | n/a |
 | L12 | Concurrency lacks stress tests across SQLite, trace file, and shared runtimes. | Low | One runtime per thread/process |
 | L13 | No formal guarantees or sandbox boundary. | n/a | Do not connect to critical systems |
 | L14 | `max_steps` defaults to `None`; no model-call budget or tool timeout. | Medium | Set `max_steps` and timeouts |
