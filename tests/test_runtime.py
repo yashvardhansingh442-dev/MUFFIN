@@ -113,7 +113,7 @@ def test_kill_terminates_and_preserves_memory():
         rt.step(aid)
 
 
-def test_checkpoint_and_rollback_restore_state_memory_and_budget():
+def test_checkpoint_and_rollback_restore_state_and_memory_without_refunding_budget():
     agent = Counter()
     rt, aid = make(agent, max_total_cost=3)
     rt.step(aid)
@@ -124,9 +124,41 @@ def test_checkpoint_and_rollback_restore_state_memory_and_budget():
     rt.rollback(aid, cp)
     assert agent.n == 1
     assert rt.memory.count(aid) == 1
+    assert rt.safety.snapshot(aid)["spent"] == 3.0
     assert rt.state(aid) == State.PAUSED
     rt.resume(aid)
-    assert [rt.step(aid)["event"] for _ in range(3)] == ["acted", "acted", "blocked"]  # budget restored to 1 spent
+    assert [rt.step(aid)["event"] for _ in range(3)] == ["blocked", "blocked", "blocked"]
+
+
+def test_rollback_loop_cannot_bypass_budget():
+    agent = Counter()
+    rt, aid = make(agent, max_total_cost=1)
+    events = []
+    for _ in range(5):
+        cp = rt.checkpoint(aid)
+        events.append(rt.step(aid)["event"])
+        rt.rollback(aid, cp)
+        rt.resume(aid)
+    assert events == ["acted", "blocked", "blocked", "blocked", "blocked"]
+    assert rt.safety.snapshot(aid)["spent"] == 1.0
+
+
+def test_nan_input_with_no_action_fails_safely():
+    class NoOpAgent(Agent):
+        def decide(self):
+            return None
+
+        def act(self, action):
+            return None
+
+    rt = Runtime()
+    aid = rt.spawn(NoOpAgent(), Policy(allowed_actions={"noop"}, costs={"noop": 1}))
+    rt.start(aid)
+
+    result = rt.step(aid, float("nan"))
+    assert result["event"] == "failed"
+    assert rt.state(aid) == State.FAILED
+    assert rt.trace.for_agent(aid)[-1]["event"] == "failed"
 
 
 def test_rollback_is_audited_in_trace():

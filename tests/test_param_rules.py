@@ -51,6 +51,9 @@ def test_allowed_tool_with_bad_params_is_blocked():
     "ops@example.com.evil.test",        # suffix trick
     "ops@sub.example.com",              # subdomain not allowed
     "ops@example.com, spy@evil.test",   # multiple recipients
+    "attacker,bob@example.com",         # comma inside local part
+    "a;b@example.com",                  # semicolon separator
+    "a<b>@example.com",                 # angle brackets
     "ops@example.com\nbcc: spy@evil.test",
     "",
     None,

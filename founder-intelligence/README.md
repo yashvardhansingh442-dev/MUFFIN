@@ -4,7 +4,7 @@ Pillar 5 of the MUFFIN.AI founding document (*Zero to Billion Dollar AI Startup*
 
 **Rule for this folder:** every item ends in a written artifact, a number, or a decision. No passive notes. Each item below is the document's own "Build:" deliverable.
 
-## Do first (these gate [roadmap Stage B](../README.md#stage-b-validate-the-problem))
+## Do first (these gate [roadmap Stage B](../docs/reference.md#stage-b-validate-the-problem))
 
 | # | Deliverable | Where it lives | Status |
 |---|---|---|---|

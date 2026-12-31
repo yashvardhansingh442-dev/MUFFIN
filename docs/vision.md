@@ -4,7 +4,7 @@
 
 This document explains *what* MUFFIN.AI is, *why* it needs to exist, and *how* we think about building it. It is the founding reference for every architectural and product decision in this repository.
 
-> **Status:** this is a vision document. It describes goals and hypotheses, not shipped functionality. v0.1 implements only an agent lifecycle, episodic memory, a default-deny safety layer, decision traces and an LLM-driven agent. See the [README](../README.md) for what exists today and its [known limitations](../README.md#15-known-limitations-v01).
+> **Status:** this is a vision document. It describes goals and hypotheses, not shipped functionality. v0.1 implements only an agent lifecycle, episodic memory, a default-deny safety layer, decision traces and an LLM-driven agent. See the [README](../README.md) for what exists today and its [known limitations](reference.md#15-known-limitations-v01).
 
 ---
 
@@ -346,7 +346,7 @@ The design goal is that every transition preserves state. In v0.1, pause, resume
 
 ### 12.6 The layered stack
 
-The runtime sits at Layer 2 of an 11-layer architecture (physical substrate to external interface). See the [Architecture section of the README](../README.md#5-architecture). Each layer is independently testable, has defined interfaces up and down, and knows nothing about the implementation of non-adjacent layers.
+The runtime sits at Layer 2 of an 11-layer architecture (physical substrate to external interface). See the [Architecture section of the reference guide](reference.md#5-architecture). Each layer is independently testable, has defined interfaces up and down, and knows nothing about the implementation of non-adjacent layers.
 
 ---
 

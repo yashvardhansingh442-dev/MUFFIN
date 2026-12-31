@@ -10,7 +10,7 @@ from typing import Any, Callable, Iterable
 
 Rule = Callable[[dict[str, Any]], "str | None"]
 
-_EMAIL = re.compile(r"[^@\s]+@[^@\s]+")
+_EMAIL = re.compile(r"[^@\s,;<>]+@[^@\s,;<>]+")
 
 
 def required(*keys: str) -> Rule:

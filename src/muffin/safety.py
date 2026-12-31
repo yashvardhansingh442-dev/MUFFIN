@@ -34,6 +34,8 @@ def _valid_budget(value: Any) -> bool:
 @dataclass
 class Policy:
     allowed_actions: set[str]
+    # Use integer units (for example cents or tokens) to avoid float rounding
+    # where sums like 0.1 + 0.1 + 0.1 exceed 0.3 and block the third action.
     max_total_cost: float = float("inf")
     max_actions_per_window: int | None = None
     window_seconds: float = 60.0
@@ -307,7 +309,7 @@ class SafetyLayer:
             return {"spent": self._spent[agent_id]}
 
     def restore(self, agent_id: str, snap: dict[str, float]) -> None:
-        """Restore budget spend only; rate limits and kill switches are not rolled back."""
+        """Restore budget spend monotonically; never refunds spend, and rate limits/kill switches are not rolled back."""
         if not isinstance(snap, dict) or "spent" not in snap:
             raise ValueError("snapshot must contain 'spent'")
 
@@ -320,4 +322,4 @@ class SafetyLayer:
                 raise ValueError("no policy registered for agent")
             if spent > self._policies[agent_id].max_total_cost:
                 raise ValueError("snapshot spend exceeds the current budget")
-            self._spent[agent_id] = float(spent)
+            self._spent[agent_id] = max(self._spent[agent_id], float(spent))

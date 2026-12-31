@@ -6,7 +6,7 @@ This document describes the layered architecture of MUFFIN.AI: what each layer i
 >
 > **Status:** design-stage. The layer structure and responsibilities come from the MUFFIN roadmap. Concrete interfaces, schemas, and tooling choices in this document are **proposed designs** and will change as prototypes teach us what works.
 >
-> **Known gaps in v0.1:** see the README's [known limitations](../README.md#15-known-limitations-v01) and the README's [threat model](../README.md#72-threat-model). Where this document states a design goal that v0.1 does not yet meet, a note says so.
+> **Known gaps in v0.1:** see the README's [known limitations](reference.md#15-known-limitations-v01) and the README's [threat model](reference.md#72-threat-model). Where this document states a design goal that v0.1 does not yet meet, a note says so.
 
 ---
 

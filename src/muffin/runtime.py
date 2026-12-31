@@ -342,13 +342,18 @@ class Runtime:
                 )
 
             if action is None:
-                return self.trace.record(
-                    agent_id,
-                    "no_action",
-                    step=handle.step,
-                    perception=perception,
-                    explanation=explanation,
-                )
+                try:
+                    return self.trace.record(
+                        agent_id,
+                        "no_action",
+                        step=handle.step,
+                        perception=perception,
+                        explanation=explanation,
+                    )
+                except Exception:
+                    return self._fail(
+                        agent_id, handle, "failed to record no_action"
+                    )
 
             try:
                 verdict = self.safety.check(agent_id, action)
